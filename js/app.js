@@ -1258,18 +1258,30 @@
       const n = document.createElement("div");
       n.className = "nieve";
       n.setAttribute("aria-hidden", "true");
-      // 28 copos livianos con distribución uniforme para evitar huecos
+      // Copos de seis brazos en tres planos (lejos, medio, cerca) para dar profundidad
+      const brazos = (trazo) => [0, 60, 120, 180, 240, 300].map((a) => `<g transform="rotate(${a})">${trazo}</g>`).join("");
+      const formas = [
+        brazos('<path d="M0 0V-10M0-6l-3-3M0-6l3-3M0-3l-2-2M0-3l2-2"/>'),
+        brazos('<path d="M0-1.5V-10M-2.5-7.5L0-10l2.5 2.5M0-5l-2.2-1.6M0-5l2.2-1.6"/>'),
+        brazos('<path d="M0 0V-8.5M0-5.5l-2.5-2M0-5.5l2.5-2"/><circle cy="-10" r="1.3" fill="#fff" stroke="none"/>'),
+      ];
+      const defs = `<svg width="0" height="0" style="position:absolute"><defs>${formas.map((f, k) =>
+        `<symbol id="copo${k}" viewBox="-12 -12 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${f}</symbol>`).join("")}</defs></svg>`;
+      const azar = (a, b) => a + Math.random() * (b - a);
+      const total = window.innerWidth < 600 ? 30 : 48;
       const copos = [];
-      for (let i = 0; i < 28; i++) {
-        const x = ((i * 37 + 13) % 100);
-        const s = 3 + (i % 5);
-        const dur = 10 + (i % 7) * 1.4;
-        const del = -((i * 1.7) % dur);
-        const op = (0.28 + (i % 5) * 0.11).toFixed(2);
-        const dx = ((i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 8));
-        copos.push(`<i style="--x:${x}%;--s:${s}px;--d:${dur.toFixed(1)}s;--del:${del.toFixed(1)}s;--o:${op};--dx:${dx}px"></i>`);
+      for (let i = 0; i < total; i++) {
+        const plano = i % 3; // 0 lejos · 1 medio · 2 cerca
+        const tam = [azar(5, 9), azar(10, 16), azar(17, 26)][plano];
+        const dur = [azar(17, 25), azar(12, 17), azar(8, 12)][plano];
+        const op = [azar(0.35, 0.55), azar(0.6, 0.8), azar(0.85, 0.97)][plano];
+        const giro = (Math.random() < 0.5 ? -1 : 1) * Math.round(azar(120, 360));
+        const st = `--x:${azar(0, 100).toFixed(1)}%;--s:${tam.toFixed(1)}px;--d:${dur.toFixed(1)}s;--del:${(-azar(0, dur)).toFixed(1)}s;` +
+          `--o:${op.toFixed(2)};--dx:${Math.round(azar(12, 42))}px;--sw:${azar(2.8, 5.5).toFixed(1)}s;--rot:${giro}deg`;
+        const cuerpo = plano === 0 && i % 2 === 0 ? '<b class="punto"></b>' : `<svg><use href="#copo${i % formas.length}"/></svg>`;
+        copos.push(`<i style="${st}"><span>${cuerpo}</span></i>`);
       }
-      n.innerHTML = copos.join("");
+      n.innerHTML = defs + copos.join("");
       document.body.insertBefore(n, document.body.firstChild);
     }
   }

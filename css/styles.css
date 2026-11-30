@@ -644,16 +644,18 @@ body.navidad .us-h { color: var(--nav-gold); }
 .nieve {
   position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden;
 }
+/* cada copo: <i> cae, <span> se mece de lado a lado y el dibujo gira */
 .nieve i {
-  position: absolute; top: -12px; left: var(--x);
-  width: var(--s); height: var(--s); border-radius: 50%;
-  background: rgba(255, 255, 255, var(--o));
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
+  position: absolute; top: 0; left: var(--x);
+  width: var(--s); height: var(--s); opacity: var(--o);
   will-change: transform;
   animation: nevar var(--d) linear infinite;
   animation-delay: var(--del);
 }
-body.pausa-nieve .nieve i { animation-play-state: paused; }
+.nieve span { display: block; width: 100%; height: 100%; animation: mecer var(--sw) ease-in-out infinite alternate; }
+.nieve i svg { display: block; width: 100%; height: 100%; overflow: visible; animation: girar calc(var(--d) * 0.9) linear infinite; }
+.nieve .punto { display: block; width: 46%; height: 46%; margin: 27%; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
+body.pausa-nieve .nieve i, body.pausa-nieve .nieve span, body.pausa-nieve .nieve i svg { animation-play-state: paused; }
 
 /* Banner navideño en la tabla */
 .nav-banner {
@@ -766,10 +768,14 @@ body.pausa-nieve .nieve i { animation-play-state: paused; }
   50% { opacity: 0.35; transform: scale(0.85); }
 }
 @keyframes nevar {
-  0% { transform: translate3d(0, -10px, 0); }
-  50% { transform: translate3d(var(--dx), 52vh, 0); }
-  100% { transform: translate3d(0, 105vh, 0); }
+  from { transform: translate3d(0, -40px, 0); }
+  to { transform: translate3d(0, calc(100vh + 40px), 0); }
 }
+@keyframes mecer {
+  from { transform: translateX(calc(var(--dx) * -1)); }
+  to { transform: translateX(var(--dx)); }
+}
+@keyframes girar { to { transform: rotate(var(--rot)); } }
 
 @media (prefers-reduced-motion: reduce) {
   .nieve { display: none !important; }

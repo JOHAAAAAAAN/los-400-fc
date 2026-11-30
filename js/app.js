@@ -39,6 +39,18 @@
   const hoy = new Date();
   const HOY_MES = S.claveMes(hoy.getFullYear(), hoy.getMonth() + 1);
   const HOY_ORDEN = hoy.getFullYear() * 10000 + (hoy.getMonth() + 1) * 100 + hoy.getDate();
+  const temaQuery = (() => {
+    try { return new URLSearchParams(location.search).get("tema"); } catch (e) { return null; }
+  })();
+  const ES_NAVIDAD = S.resolverTema(LIGA_C.tema, temaQuery, hoy) === "navidad";
+  const NAV_INFO = ES_NAVIDAD ? S.infoNavidad(hoy) : null;
+  const IC_LIDER = ES_NAVIDAD ? "🎅" : "👑";
+  const GORRO_SVG = '<svg class="hat-svg" viewBox="0 0 64 48" aria-hidden="true">' +
+    '<path d="M10 36 C12 16 22 4 34 5 C45 6 53 14 55 23 L46 25 C44 19 41 17 38 18 C42 23 45 29 46 36 Z" fill="#dc2626"/>' +
+    '<path d="M38 18 C42 23 45 29 46 36 L39 36 C38 29 36 22 33 17 Z" fill="#991b1b" opacity="0.45"/>' +
+    '<path d="M7 39 C7 34 12 31 18 32 C23 30 33 30 38 32 C44 31 49 34 49 39 C49 43 44 45 38 43 C32 42 24 42 18 43 C12 45 7 43 7 39 Z" fill="#f8fafc"/>' +
+    '<circle cx="55" cy="24" r="6.5" fill="#ffffff"/>' +
+    '</svg>';
   P.forEach((p) => {
     if (p.fecha.orden > HOY_ORDEN) DB.avisos.push(`Partido #${p.idx + 1} tiene fecha futura (${p.fecha.larga}). ¿Error de tipeo?`);
   });
@@ -182,19 +194,77 @@
       </section>`;
 
     if (!ps.length) {
-      return chips(scope, "#/mes/", "Temporada", "#/temporada") + hero +
+      return chips(scope, "#/mes/", "Temporada", "#/temporada") +
+        (ES_NAVIDAD ? bannerNavidadHTML() : "") + hero +
         vacio("📅", scope === HOY_MES ? "Todavía no hay partidos este mes" : "No hubo partidos este mes",
           'Cuando jueguen, agrégalo en <code>js/data.js</code>.');
     }
 
     const rachaCol = esActual ? "Racha actual" : null;
-    return chips(scope, "#/mes/", "Temporada", "#/temporada") + hero +
+    return chips(scope, "#/mes/", "Temporada", "#/temporada") +
+      (ES_NAVIDAD ? bannerNavidadHTML() : "") + hero +
       ultimoStrip(ps, scope) +
       podio(filas) +
       tablaHTML(filas, mov, rachaCol) +
       `<div class="grid2">${premiosHTML(filas, esActual ? RACHA_ACTUAL : null, !esActual)}${evolucionHTML(ps, scope)}</div>` +
+      (ES_NAVIDAD ? premiosNavidadHTML(ps, filas, esActual ? RACHA_ACTUAL : null, scope) : "") +
       ultimosHTML(ps, scope) +
       (scope === "temporada" ? `<div class="grid2">${recordsHTML()}${palmaresHTML()}</div>` : "");
+  }
+
+  function anioResumenPorDefecto() {
+    const anios = Array.from(new Set(P.map((p) => p.fecha.y))).sort((a, b) => b - a);
+    const pref = NAV_INFO ? NAV_INFO.anioResumen : hoy.getFullYear();
+    return anios.includes(pref) ? pref : (anios[0] || pref);
+  }
+
+  function bannerNavidadHTML() {
+    if (!NAV_INFO) return "";
+    const anio = anioResumenPorDefecto();
+    return `<section class="nav-banner" aria-label="Saludo navideño">
+      <div class="nav-banner-txt">
+        <span class="nav-banner-ic" aria-hidden="true">${NAV_INFO.icono}</span>
+        <div>
+          <p class="nav-banner-t">${esc(NAV_INFO.titulo)}</p>
+          <p class="nav-banner-s">${esc(NAV_INFO.texto)}</p>
+        </div>
+      </div>
+      <a class="nav-cta" href="#/resumen">✨ Resumen ${anio} ${icon("right")}</a>
+    </section>`;
+  }
+
+  function premiosNavidadHTML(ps, filas, rachas, scopeLabel) {
+    const lista = S.premiosNavidad(J, ps, filas, rachas);
+    if (!lista.length) return "";
+    const desc = (p) => ({
+      regalo: "El #1 se lleva el mejor regalo",
+      carbon: p.motivo === "racha" ? "Racha de derrotas" : "Peor % del periodo",
+      reno: "No se pierde una pichanga",
+      mono: "Pólvora mojada frente al arco",
+      estrella: "El que más brilló en la cancha",
+    }[p.id] || "");
+    const valor = (p) => ({
+      regalo: pct(p.valor),
+      carbon: p.motivo === "racha" ? p.valor + " seguidas" : pct(p.valor),
+      reno: plural(p.valor, "pichanga"),
+      mono: plural(p.valor, "gol", "goles"),
+      estrella: plural(p.valor, "vez", "veces"),
+    }[p.id] || "");
+    const sub = scopeLabel === "temporada" ? "Temporada"
+      : /^\d{4}-\d{2}$/.test(scopeLabel) ? S.nombreMes(scopeLabel)
+      : scopeLabel;
+    return `<section class="card awards nav-awards">
+      <header class="card-h"><h2>🎄 Premios navideños</h2><span class="card-hint">${esc(sub)}</span></header>
+      <ul class="aw-list nav-aw-list">${lista.map((p, i) => `
+        <li class="aw aw-nav aw-${p.id}" style="--i:${i}">
+          <span class="aw-ic" aria-hidden="true">${p.icono}</span>
+          <div class="aw-body"><span class="aw-t">${p.titulo}</span><span class="aw-d">${desc(p)}</span></div>
+          <div class="aw-who">
+            <span class="aw-people">${p.ids.map((id) => `<a href="${urlJugador(id)}" class="aw-p">${avatar(id, 28)}<span>${esc(nombre(id))}</span></a>`).join("")}</span>
+            <span class="aw-v">${valor(p)}</span>
+          </div>
+        </li>`).join("")}</ul>
+    </section>`;
   }
 
   // Resumen corto del último partido, arriba (solo se ve en celular)
@@ -222,7 +292,7 @@
     return `<section class="podium n${top.length}" aria-label="Podio">${top.map((f, i) => `
       <a class="pod pod-${i + 1}" href="${urlJugador(f.id)}" style="--c:${esc(f.jugador.color)}">
         <div class="pod-top">
-          ${f.pos === 1 ? '<span class="crown" aria-hidden="true">👑</span>' : ""}
+          ${f.pos === 1 ? (ES_NAVIDAD ? `<span class="santa-hat" aria-hidden="true">${GORRO_SVG}</span>` : '<span class="crown" aria-hidden="true">👑</span>') : ""}
           ${avatar(f.id, i === 0 ? 116 : 88, "pod-av")}
           <span class="medal" aria-hidden="true">${medallas[f.pos - 1] || ""}</span>
         </div>
@@ -240,7 +310,7 @@
       const r = RACHA_ACTUAL[f.id];
       return `<tr class="${f.pos === 1 ? "first" : ""}${idle ? " idle" : ""}" style="--i:${i}">
         <td class="c-rk"><span class="rk">${f.pos == null ? "–" : f.pos}</span>${movBadge(mov[f.id])}</td>
-        <td class="c-pl"><a class="pl" href="${urlJugador(f.id)}">${avatar(f.id, 40)}<span class="pl-n">${esc(j.nombre)}</span>${f.pos === 1 ? '<span class="crown-s" title="Líder">👑</span>' : ""}${titulos(f.id)}</a>${idle ? `<span class="tag">${sinPartidos(f.id)}</span>` : ""}</td>
+        <td class="c-pl"><a class="pl" href="${urlJugador(f.id)}">${avatar(f.id, 40)}<span class="pl-n">${esc(j.nombre)}</span>${f.pos === 1 ? `<span class="crown-s" title="Líder">${IC_LIDER}</span>` : ""}${titulos(f.id)}</a>${idle ? `<span class="tag">${sinPartidos(f.id)}</span>` : ""}</td>
         <td class="c-rend">${idle ? '<span class="dim">—</span>' : `<div class="rend">${pill(f.rend)}<span class="rend-pts">${f.pts}/${f.ptsMax} pts</span></div><div class="bar"><i style="--w:${Math.round(f.rend)}%;--pc:${colorRend(f.rend)}"></i></div>`}</td>
         <td>${f.pj}</td>
         <td class="c-v">${f.v}</td>
@@ -260,7 +330,7 @@
           <span class="stm-rk"><span class="rk">${f.pos == null ? "–" : f.pos}</span>${movBadge(mov[f.id])}</span>
           ${avatar(f.id, 46)}
           <span class="stm-main">
-            <span class="stm-n">${esc(f.jugador.nombre)}${f.pos === 1 ? ' <span class="crown-s">👑</span>' : ""}${titulos(f.id)}</span>
+            <span class="stm-n">${esc(f.jugador.nombre)}${f.pos === 1 ? ` <span class="crown-s">${IC_LIDER}</span>` : ""}${titulos(f.id)}</span>
             <span class="stm-s">${idle ? sinPartidos(f.id) : `${plural(f.pj, "PJ", "PJ")} · ${f.v}V ${f.e}E ${f.d}D · ${f.goles} ⚽`}</span>
             ${idle ? "" : `<span class="stm-f">${forma(f.forma)}${rachaCol ? racha(RACHA_ACTUAL[f.id]) : ""}</span>`}
           </span>
@@ -436,7 +506,7 @@
       <div class="squad">${GLOBAL.map((f, i) => `
         <a class="pc" href="${urlJugador(f.id)}" style="--c:${esc(f.jugador.color)};--i:${i}">
           <div class="pc-top">${avatar(f.id, 96)}<span class="pc-rk">${f.pos ? "#" + f.pos : "Nuevo"}</span></div>
-          <h3>${esc(f.jugador.nombre)}${f.pos === 1 ? " 👑" : ""} ${titulos(f.id)}</h3>
+          <h3>${esc(f.jugador.nombre)}${f.pos === 1 ? " " + IC_LIDER : ""} ${titulos(f.id)}</h3>
           <div class="pc-stats">
             <div><b>${pct(f.rend)}</b><span>Rend.</span></div>
             <div><b>${f.pj}</b><span>PJ</span></div>
@@ -459,10 +529,10 @@
     const cabecera = `
       <a class="back" href="#/jugadores">${icon("left")} Plantel</a>
       <section class="profile" style="--c:${esc(j.color)}">
-        <div class="pf-av">${avatar(id, 132)}</div>
+        <div class="pf-av${ES_NAVIDAD && f.pos === 1 ? " has-hat" : ""}">${avatar(id, 132)}${ES_NAVIDAD && f.pos === 1 ? `<span class="santa-hat" aria-hidden="true">${GORRO_SVG}</span>` : ""}</div>
         <div class="pf-info">
           <p class="eyebrow">${f.pos ? `#${f.pos} de ${ranked} en la temporada` : "Todavía no debuta"}</p>
-          <h1>${esc(j.nombre)}${f.pos === 1 ? ' <span class="h-crown" title="Líder">👑</span>' : ""}</h1>
+          <h1>${esc(j.nombre)}${f.pos === 1 ? ` <span class="h-crown" title="Líder">${IC_LIDER}</span>` : ""}</h1>
           <div class="pf-badges">${titulos(id, true)}${f.racha ? racha(f.racha) : ""}</div>
           ${f.pj ? `<div class="pf-forma"><span class="muted">Forma</span>${forma(f.hist.slice(-10).map((h) => h.r), Math.min(10, Math.max(5, f.pj)))}</div>` : ""}
         </div>
@@ -558,6 +628,98 @@
     return `<section class="card"><header class="card-h"><h2>Mes a mes</h2></header>
       <div class="tbl-wrap"><table class="mini"><thead><tr><th scope="col" class="l">Mes</th><th scope="col">Puesto</th><th scope="col">% Rend.</th><th scope="col">PJ</th><th scope="col">V-E-D</th><th scope="col">Goles</th></tr></thead><tbody>${filas}</tbody></table></div>
     </section>`;
+  }
+
+  /* ================================================================
+     5b. VISTA: RESUMEN DEL AÑO (estilo Wrapped · #/resumen)
+     ================================================================ */
+
+  function vistaResumen(anioParam) {
+    const anio = anioParam ? +anioParam : anioResumenPorDefecto();
+    const res = S.resumenAnio(J, P, anio, HOY_MES);
+
+    const chipsAnio = res.anios.length > 1
+      ? `<nav class="chips" aria-label="Año">${res.anios.map((a) => {
+          const on = a === anio;
+          return `<a class="chip${on ? " on" : ""}" href="#/resumen/${a}"${on ? ' aria-current="page"' : ""}>${a}</a>`;
+        }).join("")}</nav>`
+      : "";
+
+    const cabecera = `<a class="back" href="#/">${icon("left")} Volver a la tabla</a>${chipsAnio}
+      <section class="wr-hero">
+        <div class="wr-hero-txt">
+          <p class="eyebrow">✨ ${esc(LIGA_C.nombre)} · Wrapped ${anio}</p>
+          <h1>Resumen ${anio}</h1>
+          <p class="sub">${res.ps.length ? `Un año de pichangas, goles y chamullo en la cancha` : `Aún no hay pichangas registradas en ${anio}`}</p>
+        </div>
+        ${res.ps.length ? `<div class="hero-act">
+          <button class="btn" type="button" data-action="share-resumen" data-anio="${anio}">${icon("share")}<span>Compartir resumen</span></button>
+        </div>` : ""}
+      </section>`;
+
+    if (!res.ps.length) {
+      return cabecera + vacio("🎄", `Sin pichangas en ${anio}`, 'Cuando jueguen, agrégalo en <code>js/data.js</code>.');
+    }
+
+    const mesTop = res.mesMasActivo ? S.nombreMes(res.mesMasActivo.mes) : "—";
+    const extras = [];
+    if (res.diaFavorito) extras.push(`📅 Día favorito: <b>${esc(res.diaFavorito.dia)}</b> (${res.diaFavorito.n})`);
+    if (res.totalHat) extras.push(`🎩 <b>${plural(res.totalHat, "hat-trick")}</b> en el año`);
+    if (res.mejorRacha) extras.push(`🔥 Mejor racha: <b>${res.mejorRacha.n} seguidas</b> (${res.mejorRacha.ids.map((id) => esc(nombre(id))).join(" y ")})`);
+    if (res.mejorDupla) extras.push(`🤝 Mejor dupla: <b>${esc(nombre(res.mejorDupla.a))} + ${esc(nombre(res.mejorDupla.b))}</b> (${pct(res.mejorDupla.pct)} en ${res.mejorDupla.juntos} PJ)`);
+
+    const kpisHTML = `<section class="wr-stats">
+      <div class="kpis">
+        ${kpi(res.totalPartidos, "Pichangas")}
+        ${kpi(res.totalGoles, "Goles del grupo")}
+        ${kpi(res.gpp, "Goles por pichanga", 1)}
+        <div class="kpi"><span class="kpi-v kpi-txt">${esc(mesTop)}</span><span class="kpi-l">Mes más activo</span></div>
+      </div>
+      ${extras.length ? `<ul class="wr-facts">${extras.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
+    </section>`;
+
+    const partidoHTML = res.mejorPartido ? `<section class="card wr-best">
+      <header class="card-h"><h2>🔥 Partidazo del año</h2><span class="card-hint">${plural(res.mejorPartido.goles, "gol", "goles")} en total</span></header>
+      ${matchCard(res.mejorPartido.p)}
+    </section>` : "";
+
+    const premiosHTMLNav = premiosNavidadHTML(res.ps, res.filas, null, `Año ${anio}`);
+
+    const tarjetasHTML = `<section class="wr-sec">
+      <header class="wr-sec-h"><h2>Uno por uno en ${anio}</h2><span class="card-hint">Toca una tarjeta para ver su ficha</span></header>
+      <div class="wr-grid">${res.tarjetas.map((t, i) => {
+        const f = t.fila, j = f.jugador;
+        const mejor = t.mejorDia && t.mejorDia.g > 0
+          ? `<span>⚡ Mejor día: <b>${plural(t.mejorDia.g, "gol", "goles")}</b> (${esc(t.mejorDia.p.fecha.corta)})</span>`
+          : "";
+        const socio = t.socio
+          ? `<span>🤝 Mejor socio: <b>${esc(nombre(t.socio.id))}</b> (${pct(t.socio.pct)})</span>`
+          : "";
+        return `<a class="wr-card${f.pos === 1 ? " wr-first" : ""}" href="${urlJugador(f.id)}" style="--c:${esc(j.color)};--i:${i}">
+          <div class="wr-top">
+            ${ES_NAVIDAD && f.pos === 1 ? `<span class="av-hat">${avatar(f.id, 64)}<span class="santa-hat" aria-hidden="true">${GORRO_SVG}</span></span>` : avatar(f.id, 64)}
+            <div class="wr-who">
+              <span class="wr-rk">${f.pos ? `#${f.pos} del año` : "Sin debutar"}${f.pos === 1 ? " " + IC_LIDER : ""}${t.titulosMes ? ` · 🏆×${t.titulosMes}` : ""}</span>
+              <h3>${esc(j.nombre)}</h3>
+            </div>
+            ${f.pj ? pill(f.rend) : ""}
+          </div>
+          <div class="wr-badge">
+            <span class="wr-badge-t">${t.etiqueta.emoji} ${esc(t.etiqueta.titulo)}</span>
+            <span class="wr-badge-d">${esc(t.etiqueta.bajada)}</span>
+          </div>
+          ${f.pj ? `<div class="wr-nums">
+            <div><b>${f.pj}</b><span>PJ</span></div>
+            <div><b>${f.v}-${f.e}-${f.d}</b><span>V-E-D</span></div>
+            <div><b>${f.goles}</b><span>Goles</span></div>
+            <div><b>${t.figuras}</b><span>Figura ⭐</span></div>
+          </div>` : `<p class="muted">Todavía no debuta en ${anio}.</p>`}
+          ${mejor || socio ? `<div class="wr-extra">${mejor}${socio}</div>` : ""}
+        </a>`;
+      }).join("")}</div>
+    </section>`;
+
+    return cabecera + kpisHTML + partidoHTML + premiosHTMLNav + tarjetasHTML;
   }
 
   function noEncontrado() {
@@ -664,21 +826,48 @@
     const filas = S.tabla(J, ps);
     const medallas = ["🥇", "🥈", "🥉"];
     const titulo = scope === "temporada" ? `Temporada${DB.inicio ? ` (desde ${S.nombreMes(DB.inicio).toLowerCase()})` : ""}` : S.nombreMes(scope);
-    const lineas = [`⚽ *${LIGA_C.nombre}* · ${titulo}`, plural(ps.length, "partido jugado", "partidos jugados"), ""];
+    const lineas = ES_NAVIDAD
+      ? [`🎄⚽ *${LIGA_C.nombre}* · ${titulo} 🎅`, `${NAV_INFO.icono} ${NAV_INFO.texto}`, plural(ps.length, "partido jugado", "partidos jugados"), ""]
+      : [`⚽ *${LIGA_C.nombre}* · ${titulo}`, plural(ps.length, "partido jugado", "partidos jugados"), ""];
     filas.forEach((f) => {
       if (!f.pj) { lineas.push(`▫️ ${f.jugador.nombre}: ${sinPartidos(f.id).toLowerCase()}`); return; }
-      const m = f.pos <= 3 ? medallas[f.pos - 1] : `${f.pos}.`;
+      const m = ES_NAVIDAD && f.pos === 1 ? "🎅" : (f.pos <= 3 ? medallas[f.pos - 1] : `${f.pos}.`);
       lineas.push(`${m} *${f.jugador.nombre}*: ${pct(f.rend)} (${f.pts}/${f.ptsMax} pts) · ${f.v}V ${f.e}E ${f.d}D · ${plural(f.goles, "gol", "goles")}`);
     });
     const pr = S.premios(filas, scope === "temporada" || scope === HOY_MES ? RACHA_ACTUAL : null);
     const pich = pr.find((p) => p.id === "pichichi");
     const fuego = pr.find((p) => p.id === "fuego");
     const frio = pr.find((p) => p.id === "frio");
-    if (pich || fuego || frio) lineas.push("");
+    const navPr = ES_NAVIDAD ? S.premiosNavidad(J, ps, filas, scope === "temporada" || scope === HOY_MES ? RACHA_ACTUAL : null) : [];
+    const carbon = navPr.find((p) => p.id === "carbon");
+    const estrella = navPr.find((p) => p.id === "estrella");
+    if (pich || fuego || frio || carbon || estrella) lineas.push("");
     if (pich) lineas.push(`👟 Pichichi: ${pich.ids.map(nombre).join(" y ")} (${pich.valor})`);
     if (fuego) lineas.push(`🔥 En llamas: ${fuego.ids.map(nombre).join(" y ")} (${fuego.valor} seguidas)`);
     if (frio) lineas.push(`🧊 Pecho frío: ${frio.ids.map(nombre).join(" y ")} (${frio.valor} seguidas)`);
+    if (estrella) lineas.push(`⭐ Estrella de Belén: ${estrella.ids.map(nombre).join(" y ")} (${plural(estrella.valor, "vez", "veces")})`);
+    if (carbon) lineas.push(`🪨 Bolsa de carbón: ${carbon.ids.map(nombre).join(" y ")} (${carbon.motivo === "racha" ? carbon.valor + " seguidas" : pct(carbon.valor)})`);
     lineas.push("", urlDe(scope));
+    return lineas.join("\n");
+  }
+
+  function textoResumen(anio) {
+    const res = S.resumenAnio(J, P, anio, HOY_MES);
+    const base = location.href.split("#")[0];
+    const lineas = [
+      `✨🎄 *Resumen ${anio} · ${LIGA_C.nombre}*`,
+      `${plural(res.totalPartidos, "pichanga")} · ${plural(res.totalGoles, "gol", "goles")} (${dec2(res.gpp)} por partido)`,
+      "",
+    ];
+    res.tarjetas.forEach((t) => {
+      const f = t.fila;
+      if (!f.pj) return;
+      lineas.push(`${t.etiqueta.emoji} *${f.jugador.nombre}* — ${t.etiqueta.titulo}: ${pct(f.rend)} · ${f.v}V ${f.e}E ${f.d}D · ${plural(f.goles, "gol", "goles")}`);
+    });
+    if (res.mejorPartido) {
+      lineas.push("", `🔥 Partidazo del año: Partido ${res.mejorPartido.p.num} (${res.mejorPartido.p.fecha.corta}) · ${plural(res.mejorPartido.goles, "gol", "goles")}`);
+    }
+    lineas.push("", `${base}#/resumen/${anio}`);
     return lineas.join("\n");
   }
 
@@ -704,6 +893,14 @@
       try { await navigator.share({ text: texto }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }
     toast((await copiar(texto)) ? "Tabla copiada ✅ Pégala en WhatsApp" : "No se pudo copiar 😕");
+  }
+
+  async function compartirResumen(anio) {
+    const texto = textoResumen(anio);
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ text: texto }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    toast((await copiar(texto)) ? "Resumen copiado ✅ Pégalo en WhatsApp" : "No se pudo copiar 😕");
   }
 
   function cargarImagen(src) {
@@ -748,22 +945,57 @@
 
     // fondo
     let g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#0c1d15"); g.addColorStop(1, "#050807");
+    g.addColorStop(0, ES_NAVIDAD ? "#0d2218" : "#0c1d15"); g.addColorStop(1, "#050807");
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     g = c.createRadialGradient(W / 2, 140, 10, W / 2, 140, 720);
-    g.addColorStop(0, "rgba(0,230,118,0.20)"); g.addColorStop(1, "rgba(0,230,118,0)");
+    g.addColorStop(0, ES_NAVIDAD ? "rgba(239,68,68,0.18)" : "rgba(0,230,118,0.20)");
+    g.addColorStop(1, "rgba(0,230,118,0)");
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.strokeStyle = "rgba(0,230,118,0.07)"; c.lineWidth = 3;
+    if (ES_NAVIDAD) {
+      g = c.createRadialGradient(W * 0.85, H * 0.82, 10, W * 0.85, H * 0.82, 520);
+      g.addColorStop(0, "rgba(255,213,79,0.12)"); g.addColorStop(1, "rgba(255,213,79,0)");
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+    c.strokeStyle = ES_NAVIDAD ? "rgba(255,213,79,0.08)" : "rgba(0,230,118,0.07)"; c.lineWidth = 3;
     c.beginPath(); c.arc(W / 2, H / 2, 190, 0, Math.PI * 2); c.stroke();
     c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
 
+    // decoración navideña en canvas (guirnalda + copos suaves)
+    if (ES_NAVIDAD) {
+      for (let i = 0; i < 36; i++) {
+        const sx = ((i * 197 + 43) % (W - 40)) + 20;
+        const sy = ((i * 271 + 89) % (H - 40)) + 20;
+        const sr = 1.6 + (i % 4) * 0.9;
+        c.fillStyle = `rgba(255,255,255,${0.12 + (i % 5) * 0.04})`;
+        c.beginPath(); c.arc(sx, sy, sr, 0, Math.PI * 2); c.fill();
+      }
+      const coloresLuz = ["#ef4444", "#ffd54f", "#22c55e", "#60a5fa"];
+      c.strokeStyle = "rgba(255,255,255,0.18)"; c.lineWidth = 2;
+      c.beginPath();
+      for (let x = 0; x <= W; x += 20) {
+        const ly = 22 + Math.sin((x / W) * Math.PI * 6) * 8;
+        if (x === 0) c.moveTo(x, ly); else c.lineTo(x, ly);
+      }
+      c.stroke();
+      for (let i = 0; i < 15; i++) {
+        const lx = 44 + i * ((W - 88) / 14);
+        const ly = 22 + Math.sin((lx / W) * Math.PI * 6) * 8 + 7;
+        const col = coloresLuz[i % coloresLuz.length];
+        c.save();
+        c.shadowColor = col; c.shadowBlur = 18;
+        c.fillStyle = col;
+        c.beginPath(); c.arc(lx, ly, 7.5, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+    }
+
     // título
     c.textAlign = "center"; c.textBaseline = "alphabetic";
-    c.shadowColor = "rgba(0,230,118,0.55)"; c.shadowBlur = 34;
+    c.shadowColor = ES_NAVIDAD ? "rgba(255,213,79,0.5)" : "rgba(0,230,118,0.55)"; c.shadowBlur = 34;
     c.fillStyle = "#eafff3"; c.font = "700 132px Teko, Impact, sans-serif";
-    c.fillText(LIGA_C.nombre.toUpperCase(), W / 2, 158);
+    c.fillText(ES_NAVIDAD ? `🎄 ${LIGA_C.nombre.toUpperCase()} 🎄` : LIGA_C.nombre.toUpperCase(), W / 2, 158);
     c.shadowBlur = 0;
-    c.fillStyle = "#00e676"; c.font = "600 56px Teko, Impact, sans-serif";
+    c.fillStyle = ES_NAVIDAD ? "#ffd54f" : "#00e676"; c.font = "600 56px Teko, Impact, sans-serif";
     c.fillText((scope === "temporada" ? "Tabla de la temporada" : S.nombreMes(scope)).toUpperCase(), W / 2, 226);
     c.fillStyle = "#93a89c"; c.font = "500 28px Barlow, Arial, sans-serif";
     c.fillText(`${plural(ps.length, "partido")} · ${plural(goles, "gol", "goles")}`, W / 2, 272);
@@ -798,7 +1030,7 @@
 
       c.textAlign = "left";
       c.fillStyle = "#f2f7f4"; c.font = "700 46px Barlow, Arial, sans-serif";
-      c.fillText(f.jugador.nombre + (f.pos === 1 ? "  👑" : ""), 310, cy - 2, 480);
+      c.fillText(f.jugador.nombre + (f.pos === 1 ? "  " + IC_LIDER : ""), 310, cy - 2, 480);
       c.fillStyle = "#93a89c"; c.font = "500 28px Barlow, Arial, sans-serif";
       c.fillText(f.pj ? `${f.pj} PJ · ${f.v}V ${f.e}E ${f.d}D · ${plural(f.goles, "gol", "goles")}` : sinPartidos(f.id), 310, cy + 38, 480);
 
@@ -819,8 +1051,8 @@
         infaltable: plural(p.valor, "partido"), fuego: p.valor + " seguidas", frio: p.valor + " seguidas",
       }[p.id] || "");
       let y = top + filas.length * rowH + 30;
-      c.textAlign = "left"; c.fillStyle = "#00e676"; c.font = "600 44px Teko, Impact, sans-serif";
-      c.fillText("PREMIOS", 70, y);
+      c.textAlign = "left"; c.fillStyle = ES_NAVIDAD ? "#ffd54f" : "#00e676"; c.font = "600 44px Teko, Impact, sans-serif";
+      c.fillText(ES_NAVIDAD ? "🎄 PREMIOS" : "PREMIOS", 70, y);
       premiosImg.forEach((p) => {
         y += 58;
         const titulo = cerrado && (p.id === "fuego" || p.id === "frio") ? p.titulo + " (al cierre)" : p.titulo;
@@ -834,7 +1066,7 @@
 
     c.textAlign = "center"; c.fillStyle = "#5d6b64"; c.font = "500 26px Barlow, Arial, sans-serif";
     const url = location.host ? location.host + location.pathname.replace(/index\.html$/, "") : LIGA_C.nombre;
-    c.fillText(`${url}  ·  ${hoy.toLocaleDateString("es-CL")}`, W / 2, H - 56);
+    c.fillText(`${url}  ·  ${hoy.toLocaleDateString("es-CL")}${ES_NAVIDAD ? "  ·  🎄 ¡Felices fiestas!" : ""}`, W / 2, H - 56);
     return cv;
   }
 
@@ -900,6 +1132,9 @@
       try { id = decodeURIComponent(id); } catch (e) { /* lo dejamos como viene */ }
       tab = "plantel"; titulo = nombre(id); html = vistaJugador(id);
     }
+    else if ((m = /^#\/resumen(?:\/(\d{4}))?\/?$/.exec(h))) {
+      tab = ""; titulo = `Resumen ${m[1] || anioResumenPorDefecto()}`; html = vistaResumen(m[1]);
+    }
     else { html = noEncontrado(); titulo = "No encontrado"; }
 
     app.innerHTML = html;
@@ -947,6 +1182,7 @@
     if (!el) return;
     const a = el.getAttribute("data-action");
     if (a === "share") compartirTexto(el.getAttribute("data-scope"));
+    else if (a === "share-resumen") compartirResumen(+el.getAttribute("data-anio"));
     else if (a === "image") compartirImagen(el.getAttribute("data-scope"), el);
     else if (a === "chart-mode") {
       const card = el.closest(".chart-card");
@@ -995,8 +1231,47 @@
     const ult = P[P.length - 1];
     const gh = repoGitHub();
     const repo = gh ? `<a href="https://github.com/${esc(gh.repo)}" target="_blank" rel="noopener">${icon("github")} GitHub</a>` : "";
-    $("#footer").innerHTML = `<span>⚽ ${esc(LIGA_C.nombre)}</span>
-      <span>${ult ? `Último partido: ${esc(ult.fecha.larga)}` : "Sin partidos todavía"}</span>${repo}`;
+    const resLink = ES_NAVIDAD ? `<a href="#/resumen">✨ Resumen ${anioResumenPorDefecto()}</a>` : "";
+    $("#footer").innerHTML = `<span>${ES_NAVIDAD ? "🎄" : "⚽"} ${esc(LIGA_C.nombre)}</span>
+      <span>${ult ? `Último partido: ${esc(ult.fecha.larga)}` : "Sin partidos todavía"}</span>${resLink}${repo}`;
+  }
+
+  /* Decoración navideña: solo se monta cuando el modo está activo */
+  function iniciarNavidad() {
+    if (!ES_NAVIDAD) return;
+    document.body.classList.add("navidad");
+    const meta = $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", "#0a1510");
+    const ball = $(".brand-ball");
+    if (ball) ball.textContent = "🎄";
+
+    const topbar = $(".topbar");
+    if (topbar) {
+      const g = document.createElement("div");
+      g.className = "guirnalda";
+      g.setAttribute("aria-hidden", "true");
+      g.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--i:${i}"></i>`).join("");
+      topbar.appendChild(g);
+    }
+
+    if (!reduceMotion) {
+      const n = document.createElement("div");
+      n.className = "nieve";
+      n.setAttribute("aria-hidden", "true");
+      // 28 copos livianos con distribución uniforme para evitar huecos
+      const copos = [];
+      for (let i = 0; i < 28; i++) {
+        const x = ((i * 37 + 13) % 100);
+        const s = 3 + (i % 5);
+        const dur = 10 + (i % 7) * 1.4;
+        const del = -((i * 1.7) % dur);
+        const op = (0.28 + (i % 5) * 0.11).toFixed(2);
+        const dx = ((i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 8));
+        copos.push(`<i style="--x:${x}%;--s:${s}px;--d:${dur.toFixed(1)}s;--del:${del.toFixed(1)}s;--o:${op};--dx:${dx}px"></i>`);
+      }
+      n.innerHTML = copos.join("");
+      document.body.insertBefore(n, document.body.firstChild);
+    }
   }
 
   function fatal() {
@@ -1023,6 +1298,7 @@
   // Si la página quedó abierta (ej. desde la pantalla de inicio) y cambió el día, recargamos para tener fecha y datos al día
   const diaCarga = hoy.toDateString();
   document.addEventListener("visibilitychange", () => {
+    if (ES_NAVIDAD) document.body.classList.toggle("pausa-nieve", document.hidden);
     if (document.visibilityState === "visible" && new Date().toDateString() !== diaCarga) location.reload();
   });
 
@@ -1034,6 +1310,7 @@
   window.addEventListener("scroll", ocultarTips, { passive: true });
 
   window.addEventListener("hashchange", router);
+  iniciarNavidad();
   mostrarAvisos();
   pie();
   router();

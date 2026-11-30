@@ -8,6 +8,7 @@ const LIGA = {
   nombre: "Los 400 FC",
   inicio: "2026-10",                 // la temporada parte en octubre 2026
   repo: "johaaaaaaan/los-400-fc",   // usuario/repositorio en GitHub
+  tema: "auto",                      // "auto" (1 dic – 6 ene), "navidad" o "normal"
 };
 
 /* ---------------------------------------------------------------------

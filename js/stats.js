@@ -408,10 +408,305 @@
     return out;
   }
 
+  /* ---------- modo navideño y resumen del año ---------- */
+
+  /* Activo del 1 de diciembre al 6 de enero (fecha local) */
+  function esEpocaNavidad(fecha) {
+    const d = fecha instanceof Date ? fecha : new Date();
+    const m = d.getMonth() + 1;
+    const dia = d.getDate();
+    return m === 12 || (m === 1 && dia <= 6);
+  }
+
+  /* Prioridad: query string (?tema=...) → LIGA.tema → fecha automática */
+  function resolverTema(temaLiga, temaQuery, fecha) {
+    const norm = (v) => String(v == null ? "" : v).trim().toLowerCase();
+    const q = norm(temaQuery);
+    if (q === "navidad" || q === "normal") return q;
+    if (q === "auto") return esEpocaNavidad(fecha) ? "navidad" : "normal";
+    const l = norm(temaLiga);
+    if (l === "navidad" || l === "normal") return l;
+    return esEpocaNavidad(fecha) ? "navidad" : "normal";
+  }
+
+  /* Cuenta regresiva y mensaje del banner navideño */
+  function infoNavidad(fecha) {
+    const d = fecha instanceof Date ? fecha : new Date();
+    const y = d.getFullYear(), m = d.getMonth() + 1, dia = d.getDate();
+    const hoyUTC = Date.UTC(y, m - 1, dia);
+
+    if (m === 12 && (dia === 24 || dia === 25)) {
+      return {
+        fase: "navidad",
+        icono: "🎅",
+        titulo: "¡Feliz Navidad, Los 400!",
+        texto: dia === 24
+          ? "¡Hoy es Nochebuena! Que el Viejito Pascuero traiga goles"
+          : "¡Feliz Navidad! Que el Viejito se raje con puras victorias",
+        dias: 0,
+        anioResumen: y,
+      };
+    }
+    if (m === 12 && dia >= 26) {
+      const dias = Math.round((Date.UTC(y + 1, 0, 1) - hoyUTC) / 86400000);
+      return {
+        fase: "finAnio",
+        icono: "🎆",
+        titulo: "¡Felices fiestas, Los 400!",
+        texto: dias === 1 ? "¡Mañana es Año Nuevo! Última chance de cerrar arriba" : `Faltan ${dias} días para Año Nuevo`,
+        dias,
+        anioResumen: y,
+      };
+    }
+    if (m === 1 && dia <= 6) {
+      return {
+        fase: "anioNuevo",
+        icono: "🥂",
+        titulo: `¡Feliz ${y}, Los 400!`,
+        texto: `¡Feliz ${y}! Que este año vengan más pichangas y menos lesiones`,
+        dias: 0,
+        anioResumen: y - 1,
+      };
+    }
+    const navUTC = Date.UTC(y, 11, 25);
+    const dias = Math.max(0, Math.round((navUTC - hoyUTC) / 86400000));
+    return {
+      fase: "cuenta",
+      icono: "🎄",
+      titulo: "¡Feliz Navidad, Los 400!",
+      texto: dias === 1 ? "¡Mañana es Navidad!" : `Faltan ${dias} días para Navidad`,
+      dias,
+      anioResumen: y,
+    };
+  }
+
+  /* Premios navideños del periodo que se está viendo */
+  function premiosNavidad(jugadores, partidos, filas, rachas) {
+    const jug = filas.filter((f) => f.pj > 0);
+    if (!jug.length) return [];
+    const rachaDe = (f) => (rachas && rachas[f.id] !== undefined ? rachas[f.id] : f.racha);
+    const out = [];
+    const mejores = (arr, val, min) => {
+      const vals = arr.map(val).filter((x) => x != null);
+      if (!vals.length) return [];
+      const max = Math.max.apply(null, vals);
+      if (!(max >= min)) return [];
+      return arr.filter((f) => val(f) === max);
+    };
+
+    // 1. Regalo del Viejito (líder)
+    const lider = jug.filter((f) => f.pos === 1);
+    if (lider.length) {
+      out.push({ id: "regalo", icono: "🎁", titulo: "Regalo del Viejito", ids: lider.map((f) => f.id), valor: lider[0].rend });
+    }
+
+    // 2. Bolsa de carbón (racha de derrotas >= 2 o peor % de rendimiento)
+    if (jug.length >= 2) {
+      const malaRacha = mejores(jug, (f) => { const r = rachaDe(f); return r && r.tipo === "D" ? r.n : 0; }, 2);
+      if (malaRacha.length && malaRacha.length <= 2) {
+        out.push({ id: "carbon", icono: "🪨", titulo: "Bolsa de carbón", ids: malaRacha.map((f) => f.id), valor: rachaDe(malaRacha[0]).n, motivo: "racha" });
+      } else {
+        const noLider = jug.filter((f) => f.pos !== 1);
+        if (noLider.length) {
+          const minRend = Math.min.apply(null, noLider.map((f) => f.rend));
+          const peores = noLider.filter((f) => f.rend === minRend);
+          if (peores.length && peores.length <= 2) {
+            out.push({ id: "carbon", icono: "🪨", titulo: "Bolsa de carbón", ids: peores.map((f) => f.id), valor: minRend, motivo: "rend" });
+          }
+        }
+      }
+    }
+
+    // 3. Reno incansable (más partidos jugados)
+    const maxPJ = Math.max.apply(null, jug.map((f) => f.pj));
+    const renos = jug.filter((f) => f.pj === maxPJ);
+    if (renos.length && (renos.length <= 2 || jug.length === 1)) {
+      out.push({ id: "reno", icono: "🦌", titulo: "Reno incansable", ids: renos.map((f) => f.id), valor: maxPJ });
+    }
+
+    // 4. Mono de nieve (menos goles entre los que jugaron)
+    if (jug.length >= 2) {
+      const minG = Math.min.apply(null, jug.map((f) => f.goles));
+      const maxG = Math.max.apply(null, jug.map((f) => f.goles));
+      if (minG < maxG) {
+        const monos = jug.filter((f) => f.goles === minG);
+        if (monos.length && monos.length <= 2) {
+          out.push({ id: "mono", icono: "⛄", titulo: "Mono de nieve", ids: monos.map((f) => f.id), valor: minG });
+        }
+      }
+    }
+
+    // 5. Estrella de Belén (más veces figura)
+    const figs = figuras(jugadores, partidos);
+    const est = mejores(jug, (f) => figs[f.id] || 0, 1);
+    if (est.length && est.length <= 2) {
+      out.push({ id: "estrella", icono: "⭐", titulo: "Estrella de Belén", ids: est.map((f) => f.id), valor: figs[est[0].id] });
+    }
+
+    return out;
+  }
+
+  /* Resumen anual estilo Wrapped (#/resumen) */
+  function resumenAnio(jugadores, partidos, anio, mesActual) {
+    const anios = Array.from(new Set(partidos.map((p) => p.fecha.y))).sort((a, b) => b - a);
+    const ps = partidos.filter((p) => p.fecha.y === anio);
+    if (!ps.length) {
+      return {
+        anio, anios, ps: [], totalPartidos: 0, totalGoles: 0, gpp: 0,
+        mesMasActivo: null, diaFavorito: null, totalHat: 0, mejorRacha: null,
+        mejorPartido: null, mejorDupla: null, filas: [], tarjetas: [], premiosNav: [],
+      };
+    }
+
+    const filas = tabla(jugadores, ps);
+    const jug = filas.filter((f) => f.pj > 0);
+    const figs = figuras(jugadores, ps);
+    const champs = campeonesMes(jugadores, ps, mesActual || `${anio + 1}-01`);
+    const titulosAnio = {};
+    champs.forEach((c) => c.ids.forEach((id) => { titulosAnio[id] = (titulosAnio[id] || 0) + 1; }));
+
+    let totalGoles = 0;
+    const porMes = {};
+    const porDia = {};
+    let mejorPartido = null;
+    ps.forEach((p) => {
+      const ks = Object.keys(p.res);
+      const g = ks.reduce((a, k) => a + p.res[k].g, 0);
+      totalGoles += g;
+      porMes[p.fecha.mes] = (porMes[p.fecha.mes] || 0) + 1;
+      if (p.fecha.d != null) {
+        const wd = new Date(Date.UTC(p.fecha.y, p.fecha.m - 1, p.fecha.d)).getUTCDay();
+        porDia[wd] = (porDia[wd] || 0) + 1;
+      }
+      if (!mejorPartido || g > mejorPartido.goles ||
+          (g === mejorPartido.goles && ks.length > mejorPartido.nJug) ||
+          (g === mejorPartido.goles && ks.length === mejorPartido.nJug && p.num > mejorPartido.p.num)) {
+        mejorPartido = { p, goles: g, nJug: ks.length, resumen: resumenPartido(p, jugadores) };
+      }
+    });
+
+    const topMesKey = Object.keys(porMes).sort((a, b) => porMes[b] - porMes[a] || (a < b ? 1 : -1))[0];
+    const mesMasActivo = topMesKey ? { mes: topMesKey, n: porMes[topMesKey] } : null;
+
+    const topDiaKey = Object.keys(porDia).sort((a, b) => porDia[b] - porDia[a])[0];
+    const diaFavorito = topDiaKey != null ? { dia: DIAS_LARGOS[+topDiaKey], n: porDia[topDiaKey] } : null;
+
+    const totalHat = filas.reduce((a, f) => a + f.hat, 0);
+    const maxRacha = Math.max.apply(null, [0].concat(filas.map((f) => f.mejorV)));
+    const mejorRacha = maxRacha >= 2 ? { n: maxRacha, ids: filas.filter((f) => f.mejorV === maxRacha).map((f) => f.id) } : null;
+
+    // Mejor dupla del año (mínimo 3 pichangas juntos en el mismo equipo)
+    let mejorDupla = null;
+    for (let i = 0; i < jugadores.length; i++) {
+      for (let k = i + 1; k < jugadores.length; k++) {
+        const d = duelo(jugadores[i].id, jugadores[k].id, ps);
+        if (d.juntos < 3) continue;
+        const winPct = (d.juntosV / d.juntos) * 100;
+        if (!mejorDupla || winPct > mejorDupla.pct ||
+            (winPct === mejorDupla.pct && d.juntos > mejorDupla.juntos)) {
+          mejorDupla = { a: jugadores[i].id, b: jugadores[k].id, juntos: d.juntos, juntosV: d.juntosV, pct: winPct };
+        }
+      }
+    }
+
+    const maxGoles = jug.length ? Math.max.apply(null, jug.map((f) => f.goles)) : 0;
+    const minGoles = jug.length ? Math.min.apply(null, jug.map((f) => f.goles)) : 0;
+    const maxPJ = jug.length ? Math.max.apply(null, jug.map((f) => f.pj)) : 0;
+    const maxFig = jug.length ? Math.max.apply(null, jug.map((f) => figs[f.id] || 0)) : 0;
+    const usados = new Set();
+
+    function elegirTitulo(f) {
+      if (!f.pj) return { emoji: "🥾", titulo: "Fichaje en camino", bajada: "Todavía calentando en la banca" };
+      const figN = figs[f.id] || 0;
+      const candidatos = [];
+      if (f.pos === 1 && f.goles === maxGoles && maxGoles > 0) {
+        candidatos.push({ k: "patronGol", emoji: "👑", titulo: "El Patrón Goleador", bajada: "Mandó en la tabla y rompió redes todo el año" });
+      }
+      if (f.pos === 1) {
+        candidatos.push({ k: "patron", emoji: "👑", titulo: "El Patrón de la Cancha", bajada: "Cerró el año mirando a todos desde arriba" });
+      }
+      if (f.goles === maxGoles && maxGoles > 0) {
+        candidatos.push({ k: "pichichi", emoji: "⚽", titulo: "El Romperredes", bajada: "La metió hasta con la rodilla" });
+      }
+      if (f.hat >= 2) {
+        candidatos.push({ k: "hat", emoji: "🎩", titulo: "El Mago del Hat-Trick", bajada: "Se llevó la pelota pa' la casa varias veces" });
+      }
+      if (figN === maxFig && maxFig >= 2) {
+        candidatos.push({ k: "figura", emoji: "⭐", titulo: "La Figura del Año", bajada: "Siempre pidiendo la foto después de la pichanga" });
+      }
+      if (f.pj === maxPJ && maxPJ >= 2) {
+        candidatos.push({ k: "incombustible", emoji: "🦌", titulo: "El Incombustible", bajada: "Llega aunque llueva, truene o haya asado" });
+      }
+      if (f.mejorV >= 3) {
+        candidatos.push({ k: "bestia", emoji: "🔥", titulo: "Modo Bestia", bajada: "Cuando agarra vuelo no lo frena nadie" });
+      }
+      if (f.gpp != null && f.gpp >= 1.5) {
+        candidatos.push({ k: "franco", emoji: "🎯", titulo: "El Francotirador", bajada: "Pocas chances, puros golazos" });
+      }
+      if (f.goles === minGoles && minGoles < maxGoles) {
+        candidatos.push({ k: "muralla", emoji: "🛡️", titulo: "Garra sin Gol", bajada: "El arco rival le queda lejos, pero mete como loco" });
+      }
+      if (f.d >= f.v && f.pj >= 3) {
+        candidatos.push({ k: "optimista", emoji: "🪨", titulo: "El Optimista", bajada: "Lo importante es compartir… y el tercer tiempo" });
+      }
+      candidatos.push({ k: "alma", emoji: "⚡", titulo: "Alma de la Pichanga", bajada: "Sin él no se arma el partido" });
+      candidatos.push({ k: "guerrero", emoji: "💪", titulo: "Corazón 400", bajada: "Dejó todo en la cancha cada semana" });
+
+      const elegido = candidatos.find((c) => !usados.has(c.k)) || candidatos[0];
+      usados.add(elegido.k);
+      return { emoji: elegido.emoji, titulo: elegido.titulo, bajada: elegido.bajada };
+    }
+
+    const tarjetas = filas.map((f) => {
+      let mejorDia = null;
+      f.hist.forEach((h) => {
+        if (!mejorDia || h.g > mejorDia.g || (h.g === mejorDia.g && h.r === "V" && mejorDia.r !== "V") ||
+            (h.g === mejorDia.g && h.r === mejorDia.r && h.p.num > mejorDia.p.num)) {
+          mejorDia = h;
+        }
+      });
+      let socio = null;
+      jugadores.forEach((o) => {
+        if (o.id === f.id) return;
+        const d = duelo(f.id, o.id, ps);
+        if (d.juntos < 3) return;
+        const winPct = (d.juntosV / d.juntos) * 100;
+        if (!socio || winPct > socio.pct || (winPct === socio.pct && d.juntos > socio.juntos)) {
+          socio = { id: o.id, juntos: d.juntos, juntosV: d.juntosV, pct: winPct };
+        }
+      });
+      return {
+        fila: f,
+        figuras: figs[f.id] || 0,
+        titulosMes: titulosAnio[f.id] || 0,
+        mejorDia,
+        socio,
+        etiqueta: elegirTitulo(f),
+      };
+    });
+
+    return {
+      anio, anios, ps,
+      totalPartidos: ps.length,
+      totalGoles,
+      gpp: totalGoles / ps.length,
+      mesMasActivo,
+      diaFavorito,
+      totalHat,
+      mejorRacha,
+      mejorPartido,
+      mejorDupla,
+      filas,
+      tarjetas,
+      premiosNav: premiosNavidad(jugadores, ps, filas, null),
+    };
+  }
+
   return {
     MESES, MESES_CORTOS, PUNTOS, PALETA, figuras, records,
     claveMes, parseMes, nombreMes, parseFecha, parseEntrada, normalizar,
     statsJugador, comparar, mismoPuesto, tabla, movimientos, premios,
     campeonesMes, duelo, evolucion, listaMeses, resumenPartido,
+    esEpocaNavidad, resolverTema, infoNavidad, premiosNavidad, resumenAnio,
   };
 });

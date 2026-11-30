@@ -182,7 +182,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 
 /* ---------------- Chips de periodo ---------------- */
 
-.chips { display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 4px; scrollbar-width: none; }
+.chips { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 4px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; white-space: nowrap;
@@ -204,6 +204,14 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .kpi-txt { font-size: 1.75rem; text-transform: capitalize; }
 .kpi-l { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-top: 6px; }
 .page-h { margin: 18px 0 10px; }
+
+/* Último partido (solo celular) */
+.ult-strip { display: none; }
+.us-h { display: flex; align-items: center; gap: 4px; width: 100%; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 800; color: var(--accent); }
+.us-g { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.9rem; }
+.us-g .fr { width: 18px; height: 18px; font-size: 0.58rem; border-radius: 5px; }
+.us-g b { font-weight: 800; }
+.us-f { color: var(--muted); font-size: 0.84rem; }
 
 /* ---------------- Podio ---------------- */
 
@@ -441,6 +449,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .hist li { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
 .hist li:last-child { border-bottom: 0; }
 .hist-f { color: var(--muted); flex: 1; min-width: 0; }
+a.hist-f:hover { color: var(--accent); }
+.aw-rec .aw-ic { background: rgba(255, 213, 79, 0.1); }
 
 .mini { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .mini th, .mini td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
@@ -528,6 +538,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .crown { font-size: 1.7rem; top: -28px; }
   .medal { font-size: 1.3rem; }
 
+  .ult-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 16px 0 0; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(0, 230, 118, 0.25); background: rgba(0, 230, 118, 0.06); }
   .tbl-desk { display: none; }
   .st-m { display: block; }
   .card { padding: 14px; }

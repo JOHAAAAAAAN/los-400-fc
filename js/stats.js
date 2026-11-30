@@ -144,6 +144,10 @@
         avisos.push(`Partido #${n} (${f.corta}): no tiene ningún jugador válido.`);
         return;
       }
+      const rs = Object.keys(res).map((k) => res[k].r);
+      if (rs.includes("E") && (rs.includes("V") || rs.includes("D"))) {
+        avisos.push(`Partido #${n} (${f.corta}): mezcla empates con victorias/derrotas. Si fue empate, todos deberían tener "E".`);
+      }
       out.push({ idx: i, fecha: f, nota: typeof p.nota === "string" ? p.nota.trim() : "", res });
     });
 
@@ -354,8 +358,58 @@
     return { grupos, goles, maxG, figuras, mezcla };
   }
 
+  /* Cuántas veces fue figura cada uno (el que más goles hizo en el partido, con al menos 1) */
+  function figuras(jugadores, partidos) {
+    const out = {};
+    jugadores.forEach((j) => { out[j.id] = 0; });
+    partidos.forEach((p) => resumenPartido(p, jugadores).figuras.forEach((id) => { out[id]++; }));
+    return out;
+  }
+
+  /* Récords del club en un conjunto de partidos */
+  function records(jugadores, partidos) {
+    const out = [];
+    if (!partidos.length) return out;
+    const mejores = (vals, min) => {
+      const max = Math.max.apply(null, jugadores.map((j) => vals[j.id] || 0));
+      return max >= min ? { valor: max, ids: jugadores.filter((j) => vals[j.id] === max).map((j) => j.id) } : null;
+    };
+
+    // Más goles de una persona en un solo partido
+    let maxG = 0, marcas = [];
+    partidos.forEach((p) => jugadores.forEach((j) => {
+      const x = p.res[j.id];
+      if (!x || x.g < 1) return;
+      if (x.g > maxG) { maxG = x.g; marcas = [{ id: j.id, p }]; }
+      else if (x.g === maxG) marcas.push({ id: j.id, p });
+    }));
+    if (maxG) out.push({ id: "golesPartido", icono: "🥅", titulo: "Más goles en un partido", valor: maxG, ids: marcas.map((m) => m.id), partido: marcas.length === 1 ? marcas[0].p : null });
+
+    // Partido con más goles del grupo (si hay empate, el primero)
+    let top = null, topG = 0;
+    partidos.forEach((p) => {
+      const g = Object.keys(p.res).reduce((a, k) => a + p.res[k].g, 0);
+      if (g > topG) { topG = g; top = p; }
+    });
+    if (top) out.push({ id: "partidoGoles", icono: "💥", titulo: "Partido con más goles", valor: topG, ids: [], partido: top });
+
+    const st = {};
+    jugadores.forEach((j) => { st[j.id] = statsJugador(j.id, partidos); });
+    const pick = (fn) => { const o = {}; jugadores.forEach((j) => { o[j.id] = fn(st[j.id]); }); return o; };
+
+    const rv = mejores(pick((s) => s.mejorV), 2);
+    if (rv) out.push(Object.assign({ id: "rachaV", icono: "🔥", titulo: "Racha más larga de victorias" }, rv));
+    const fig = mejores(figuras(jugadores, partidos), 1);
+    if (fig) out.push(Object.assign({ id: "figura", icono: "⭐", titulo: "Más veces figura" }, fig));
+    const hat = mejores(pick((s) => s.hat), 1);
+    if (hat) out.push(Object.assign({ id: "hat", icono: "🎩", titulo: "Más hat-tricks" }, hat));
+    const rd = mejores(pick((s) => s.peorD), 2);
+    if (rd) out.push(Object.assign({ id: "rachaD", icono: "🧊", titulo: "Racha más larga de derrotas" }, rd));
+    return out;
+  }
+
   return {
-    MESES, MESES_CORTOS, PUNTOS, PALETA,
+    MESES, MESES_CORTOS, PUNTOS, PALETA, figuras, records,
     claveMes, parseMes, nombreMes, parseFecha, parseEntrada, normalizar,
     statsJugador, comparar, mismoPuesto, tabla, movimientos, premios,
     campeonesMes, duelo, evolucion, listaMeses, resumenPartido,

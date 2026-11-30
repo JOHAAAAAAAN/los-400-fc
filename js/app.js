@@ -49,6 +49,7 @@
   const RACHA_ACTUAL = {};
   GLOBAL.forEach((f) => { RACHA_ACTUAL[f.id] = f.racha; });
   const CAMPEONES = S.campeonesMes(J, P, HOY_MES);
+  const FIGURAS = S.figuras(J, P);
   const TITULOS = {};
   CAMPEONES.forEach((c) => c.ids.forEach((id) => { TITULOS[id] = (TITULOS[id] || 0) + 1; }));
 
@@ -188,11 +189,26 @@
 
     const rachaCol = esActual ? "Racha actual" : null;
     return chips(scope, "#/mes/", "Temporada", "#/temporada") + hero +
+      ultimoStrip(ps, scope) +
       podio(filas) +
       tablaHTML(filas, mov, rachaCol) +
-      `<div class="grid2">${premiosHTML(filas, esActual ? RACHA_ACTUAL : null)}${evolucionHTML(ps, scope)}</div>` +
+      `<div class="grid2">${premiosHTML(filas, esActual ? RACHA_ACTUAL : null, !esActual)}${evolucionHTML(ps, scope)}</div>` +
       ultimosHTML(ps, scope) +
-      (scope === "temporada" ? palmaresHTML() : "");
+      (scope === "temporada" ? `<div class="grid2">${recordsHTML()}${palmaresHTML()}</div>` : "");
+  }
+
+  // Resumen corto del último partido, arriba (solo se ve en celular)
+  function ultimoStrip(ps, scope) {
+    const p = ps[ps.length - 1];
+    const r = S.resumenPartido(p, J);
+    const grupo = (k) => (r.grupos[k].length
+      ? `<span class="us-g"><i class="fr fr-${k}">${k}</i>${r.grupos[k].map((x) => `${esc(nombre(x.id))}${x.g ? ` <b>${x.g}⚽</b>` : ""}`).join(", ")}</span>`
+      : "");
+    return `<a class="ult-strip" href="#/partidos${scope === "temporada" ? "" : "/" + scope}">
+      <span class="us-h">Último partido · ${esc(p.fecha.corta)} ${icon("right")}</span>
+      ${grupo("V")}${grupo("E")}${grupo("D")}
+      ${r.figuras.length ? `<span class="us-f">⭐ Figura: ${r.figuras.map((id) => esc(nombre(id))).join(" y ")}</span>` : ""}
+    </a>`;
   }
 
   function kpi(v, l, dec) {
@@ -206,7 +222,7 @@
     return `<section class="podium n${top.length}" aria-label="Podio">${top.map((f, i) => `
       <a class="pod pod-${i + 1}" href="${urlJugador(f.id)}" style="--c:${esc(f.jugador.color)}">
         <div class="pod-top">
-          ${i === 0 ? '<span class="crown" aria-hidden="true">👑</span>' : ""}
+          ${f.pos === 1 ? '<span class="crown" aria-hidden="true">👑</span>' : ""}
           ${avatar(f.id, i === 0 ? 116 : 88, "pod-av")}
           <span class="medal" aria-hidden="true">${medallas[f.pos - 1] || ""}</span>
         </div>
@@ -288,15 +304,17 @@
     frio: ["Racha de derrotas activa", (v) => v + " seguidas"],
   };
 
-  function premiosHTML(filas, rachas) {
+  function premiosHTML(filas, rachas, cerrado) {
     const lista = S.premios(filas, rachas);
+    const desc = (id) => (cerrado && id === "fuego" ? "Racha de victorias al cierre del mes"
+      : cerrado && id === "frio" ? "Racha de derrotas al cierre del mes" : PREMIO_TXT[id][0]);
     if (!lista.length) return "";
     return `<section class="card awards">
       <header class="card-h"><h2>Premios</h2></header>
       <ul class="aw-list">${lista.map((p, i) => `
         <li class="aw aw-${p.id}" style="--i:${i}">
           <span class="aw-ic" aria-hidden="true">${p.icono}</span>
-          <div class="aw-body"><span class="aw-t">${p.titulo}</span><span class="aw-d">${PREMIO_TXT[p.id][0]}</span></div>
+          <div class="aw-body"><span class="aw-t">${p.titulo}</span><span class="aw-d">${desc(p.id)}</span></div>
           <div class="aw-who">
             <span class="aw-people">${p.ids.map((id) => `<a href="${urlJugador(id)}" class="aw-p">${avatar(id, 28)}<span>${esc(nombre(id))}</span></a>`).join("")}</span>
             <span class="aw-v">${PREMIO_TXT[p.id][1](p.valor)}</span>
@@ -325,6 +343,35 @@
     return `<section class="card">
       <header class="card-h"><h2>Últimos partidos</h2><a class="link" href="#/partidos${scope === "temporada" ? "" : "/" + scope}">Ver todos ${icon("right")}</a></header>
       <div class="matches">${last.map(matchCard).join("")}</div>
+    </section>`;
+  }
+
+  function recordsHTML() {
+    const lista = S.records(J, P);
+    if (!lista.length) return "";
+    const valor = (r) => ({
+      golesPartido: plural(r.valor, "gol", "goles"),
+      partidoGoles: plural(r.valor, "gol", "goles"),
+      rachaV: r.valor + " seguidas",
+      rachaD: r.valor + " seguidas",
+      figura: plural(r.valor, "vez", "veces"),
+      hat: plural(r.valor, "hat-trick"),
+    }[r.id]);
+    const quien = (r) => {
+      if (r.id === "partidoGoles") return `<a class="aw-p" href="#/partidos/${r.partido.fecha.mes}">Partido ${r.partido.num}</a>`;
+      if (r.ids.length > 3) return `<span class="aw-p">${r.ids.length} jugadores</span>`;
+      return r.ids.map((id) => `<a href="${urlJugador(id)}" class="aw-p">${avatar(id, 28)}<span>${esc(nombre(id))}</span></a>`).join("");
+    };
+    const detalle = (r) => (r.partido && r.id === "golesPartido" ? `Partido ${r.partido.num} · ${esc(r.partido.fecha.corta)}`
+      : r.id === "partidoGoles" ? esc(r.partido.fecha.larga) : "En la temporada");
+    return `<section class="card awards">
+      <header class="card-h"><h2>📜 Récords del club</h2></header>
+      <ul class="aw-list">${lista.map((r, i) => `
+        <li class="aw aw-rec" style="--i:${i}">
+          <span class="aw-ic" aria-hidden="true">${r.icono}</span>
+          <div class="aw-body"><span class="aw-t">${r.titulo}</span><span class="aw-d">${detalle(r)}</span></div>
+          <div class="aw-who"><span class="aw-people">${quien(r)}</span><span class="aw-v">${valor(r)}</span></div>
+        </li>`).join("")}</ul>
     </section>`;
   }
 
@@ -440,6 +487,7 @@
         ${tile(`${f.conGol}<small>/${f.pj}</small>`, "Partidos con gol")}
         ${tile(f.maxGol, "Máx. goles en un partido")}
         ${tile(f.hat, "Hat-tricks", "3 o más goles")}
+        ${tile(FIGURAS[id] || 0, "Veces figura ⭐", "Máximo goleador del partido")}
       </section>
       <div class="grid2">
         <section class="card"><header class="card-h"><h2>Goles por partido</h2></header>${barrasGoles(f.hist)}</section>
@@ -449,7 +497,7 @@
       <section class="card"><header class="card-h"><h2>Sus partidos</h2></header>
         <ul class="hist">${f.hist.slice().reverse().map((h) => `
           <li><i class="fr fr-${h.r}" title="${R_TXT[h.r]}">${h.r}</i>
-            <span class="hist-f">Partido ${h.p.num} · ${esc(h.p.fecha.larga)}</span>
+            <a class="hist-f" href="#/partidos/${h.p.fecha.mes}">Partido ${h.p.num} · ${esc(h.p.fecha.larga)}</a>
             <span class="gl${h.g ? "" : " gl-0"}">${h.g} ⚽</span></li>`).join("")}</ul>
       </section>` + navJugadores(prev, next);
   }
@@ -550,10 +598,14 @@
     for (let v = 0; v <= yMax + 0.001; v += paso) {
       svg += `<line class="gl-y" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}${modo === "rend" ? "%" : ""}</text>`;
     }
-    const cada = Math.max(1, Math.ceil(n / 12));
-    ps.forEach((p, i) => {
-      if (i % cada === 0 || i === n - 1) svg += `<text class="ax" x="${x(i)}" y="${H - 10}" text-anchor="middle">P${p.num}</text>`;
-    });
+    const cada = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 44))));
+    const etiquetas = [];
+    for (let i = 0; i < n; i += cada) etiquetas.push(i);
+    if (etiquetas[etiquetas.length - 1] !== n - 1) {
+      if (x(n - 1) - x(etiquetas[etiquetas.length - 1]) < 40) etiquetas.pop(); // el último siempre se ve
+      etiquetas.push(n - 1);
+    }
+    etiquetas.forEach((i) => { svg += `<text class="ax" x="${x(i)}" y="${H - 10}" text-anchor="middle">P${ps[i].num}</text>`; });
     svg += `<line class="cross" x1="0" x2="0" y1="${T}" y2="${T + ih}" style="opacity:0"/>`;
     // Pequeño desplazamiento vertical para que las líneas iguales no se tapen
     const k = series.length;
@@ -595,7 +647,7 @@
     const ocultar = () => { tip.hidden = true; cross.style.opacity = 0; };
     el.addEventListener("pointermove", (e) => mostrar(e.clientX));
     el.addEventListener("pointerdown", (e) => mostrar(e.clientX));
-    el.addEventListener("pointerleave", ocultar);
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") ocultar(); });
   }
 
   /* ================================================================
@@ -612,7 +664,7 @@
     const filas = S.tabla(J, ps);
     const medallas = ["🥇", "🥈", "🥉"];
     const titulo = scope === "temporada" ? `Temporada${DB.inicio ? ` (desde ${S.nombreMes(DB.inicio).toLowerCase()})` : ""}` : S.nombreMes(scope);
-    const lineas = [`⚽ *${LIGA_C.nombre}* · ${titulo}`, `${plural(ps.length, "partido")} jugados`, ""];
+    const lineas = [`⚽ *${LIGA_C.nombre}* · ${titulo}`, plural(ps.length, "partido jugado", "partidos jugados"), ""];
     filas.forEach((f) => {
       if (!f.pj) { lineas.push(`▫️ ${f.jugador.nombre}: ${sinPartidos(f.id).toLowerCase()}`); return; }
       const m = f.pos <= 3 ? medallas[f.pos - 1] : `${f.pos}.`;
@@ -679,7 +731,10 @@
     const filas = S.tabla(J, ps);
     const goles = ps.reduce((a, p) => a + Object.keys(p.res).reduce((b, k) => b + p.res[k].g, 0), 0);
     const W = 1080, rowH = 150, top = 330;
-    const H = Math.max(1080, top + filas.length * rowH + 150);
+    const premiosImg = S.premios(filas, scope === "temporada" || scope === HOY_MES ? RACHA_ACTUAL : null)
+      .filter((p) => p.id !== "lider").slice(0, 3);
+    const altoPremios = premiosImg.length ? 70 + premiosImg.length * 58 : 0;
+    const H = Math.max(1080, top + filas.length * rowH + altoPremios + 150);
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
@@ -730,7 +785,10 @@
       c.beginPath(); c.arc(ax, cy, r + 5, 0, Math.PI * 2); c.fillStyle = f.jugador.color; c.fill();
       c.beginPath(); c.arc(ax, cy, r, 0, Math.PI * 2); c.clip();
       const im = fotos[f.id];
-      if (im) c.drawImage(im, ax - r, cy - r, r * 2, r * 2);
+      if (im) {
+        const lado = Math.min(im.naturalWidth || im.width, im.naturalHeight || im.height);
+        c.drawImage(im, ((im.naturalWidth || im.width) - lado) / 2, ((im.naturalHeight || im.height) - lado) / 2, lado, lado, ax - r, cy - r, r * 2, r * 2);
+      }
       else {
         c.fillStyle = "#16201c"; c.fillRect(ax - r, cy - r, r * 2, r * 2);
         c.fillStyle = f.jugador.color; c.font = "700 40px Barlow, Arial, sans-serif"; c.textAlign = "center";
@@ -740,9 +798,9 @@
 
       c.textAlign = "left";
       c.fillStyle = "#f2f7f4"; c.font = "700 46px Barlow, Arial, sans-serif";
-      c.fillText(f.jugador.nombre + (f.pos === 1 ? "  👑" : ""), 310, cy - 2);
+      c.fillText(f.jugador.nombre + (f.pos === 1 ? "  👑" : ""), 310, cy - 2, 480);
       c.fillStyle = "#93a89c"; c.font = "500 28px Barlow, Arial, sans-serif";
-      c.fillText(f.pj ? `${f.pj} PJ · ${f.v}V ${f.e}E ${f.d}D · ${plural(f.goles, "gol", "goles")}` : sinPartidos(f.id), 310, cy + 38);
+      c.fillText(f.pj ? `${f.pj} PJ · ${f.v}V ${f.e}E ${f.d}D · ${plural(f.goles, "gol", "goles")}` : sinPartidos(f.id), 310, cy + 38, 480);
 
       if (f.pj) {
         const pw = 172, ph = 66, px = W - 96 - pw, py = cy - ph / 2 - 12;
@@ -753,6 +811,26 @@
         c.fillText(`${f.pts}/${f.ptsMax} pts`, px + pw / 2, py + ph + 30);
       }
     });
+
+    if (premiosImg.length) {
+      const cerrado = !(scope === "temporada" || scope === HOY_MES);
+      const valorImg = (p) => ({
+        pichichi: plural(p.valor, "gol", "goles"), efectivo: dec2(p.valor) + " por PJ", invicto: p.valor + " PJ sin perder",
+        infaltable: plural(p.valor, "partido"), fuego: p.valor + " seguidas", frio: p.valor + " seguidas",
+      }[p.id] || "");
+      let y = top + filas.length * rowH + 30;
+      c.textAlign = "left"; c.fillStyle = "#00e676"; c.font = "600 44px Teko, Impact, sans-serif";
+      c.fillText("PREMIOS", 70, y);
+      premiosImg.forEach((p) => {
+        y += 58;
+        const titulo = cerrado && (p.id === "fuego" || p.id === "frio") ? p.titulo + " (al cierre)" : p.titulo;
+        c.fillStyle = "#f2f7f4"; c.font = "700 34px Barlow, Arial, sans-serif";
+        c.fillText(`${p.icono}  ${titulo}: ${p.ids.map(nombre).join(" y ")}`, 70, y, 700);
+        c.textAlign = "right"; c.fillStyle = "#93a89c"; c.font = "500 30px Barlow, Arial, sans-serif";
+        c.fillText(valorImg(p), W - 70, y, 220);
+        c.textAlign = "left";
+      });
+    }
 
     c.textAlign = "center"; c.fillStyle = "#5d6b64"; c.font = "500 26px Barlow, Arial, sans-serif";
     const url = location.host ? location.host + location.pathname.replace(/index\.html$/, "") : LIGA_C.nombre;
@@ -814,8 +892,8 @@
     let m, html, tab = "tabla", titulo = "Tabla";
     if (h === "#/" || h === "#" || h === "#app") { html = vistaTabla(scopePorDefecto()); }
     else if (/^#\/temporada\/?$/.test(h)) { html = vistaTabla("temporada"); titulo = "Temporada"; }
-    else if ((m = /^#\/mes\/(\d{4}-\d{2})\/?$/.exec(h))) { html = vistaTabla(m[1]); titulo = S.nombreMes(m[1]); }
-    else if ((m = /^#\/partidos(?:\/(\d{4}-\d{2}))?\/?$/.exec(h))) { tab = "partidos"; titulo = "Partidos"; html = vistaPartidos(m[1] || "temporada"); }
+    else if ((m = /^#\/mes\/(\d{4}-\d{2})\/?$/.exec(h)) && S.parseMes(m[1])) { html = vistaTabla(m[1]); titulo = S.nombreMes(m[1]); }
+    else if ((m = /^#\/partidos(?:\/(\d{4}-\d{2}))?\/?$/.exec(h)) && (!m[1] || S.parseMes(m[1]))) { tab = "partidos"; titulo = "Partidos"; html = vistaPartidos(m[1] || "temporada"); }
     else if (/^#\/jugadores\/?$/.test(h)) { tab = "plantel"; titulo = "Plantel"; html = vistaPlantel(); }
     else if ((m = /^#\/jugador\/([^/]+)\/?$/.exec(h))) {
       let id = m[1];
@@ -907,9 +985,9 @@
     if (m) {
       const partes = location.pathname.split("/").filter(Boolean);
       if (partes.length && /\.html?$/i.test(partes[partes.length - 1])) partes.pop();
-      if (partes.length) return { repo: `${m[1]}/${partes[0]}`, carpeta: partes.slice(1).map((x) => x + "/").join("") };
+      if (partes.length) return { repo: `${m[1]}/${partes[0]}` };
     }
-    return LIGA_C.repo ? { repo: LIGA_C.repo, carpeta: "" } : null;
+    return LIGA_C.repo ? { repo: LIGA_C.repo } : null;
   }
 
 
@@ -947,6 +1025,13 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && new Date().toDateString() !== diaCarga) location.reload();
   });
+
+  const ocultarTips = () => {
+    $$(".chart .tip").forEach((t) => { t.hidden = true; });
+    $$(".chart .cross").forEach((c) => { c.style.opacity = 0; });
+  };
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".chart")) ocultarTips(); });
+  window.addEventListener("scroll", ocultarTips, { passive: true });
 
   window.addEventListener("hashchange", router);
   mostrarAvisos();

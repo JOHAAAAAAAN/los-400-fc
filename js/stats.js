@@ -410,12 +410,12 @@
 
   /* ---------- modo navideño y resumen del año ---------- */
 
-  /* Activo del 1 de diciembre al 6 de enero (fecha local) */
+  /* Activo del 30 de noviembre al 6 de enero (fecha local) */
   function esEpocaNavidad(fecha) {
     const d = fecha instanceof Date ? fecha : new Date();
     const m = d.getMonth() + 1;
     const dia = d.getDate();
-    return m === 12 || (m === 1 && dia <= 6);
+    return m === 12 || (m === 11 && dia === 30) || (m === 1 && dia <= 6);
   }
 
   /* Prioridad: query string (?tema=...) → LIGA.tema → fecha automática */

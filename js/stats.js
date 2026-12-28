@@ -408,25 +408,102 @@
     return out;
   }
 
-  /* ---------- modo navideño y resumen del año ---------- */
+  /* ---------- modos festivos (navidad / año nuevo) y resumen del año ---------- */
 
-  /* Activo del 30 de noviembre al 6 de enero (fecha local) */
+  /* Navidad: del 30 de noviembre al 25 de diciembre (fecha local) */
   function esEpocaNavidad(fecha) {
     const d = fecha instanceof Date ? fecha : new Date();
     const m = d.getMonth() + 1;
     const dia = d.getDate();
-    return m === 12 || (m === 11 && dia === 30) || (m === 1 && dia <= 6);
+    return (m === 11 && dia === 30) || (m === 12 && dia <= 25);
+  }
+
+  /* Año Nuevo: del 26 de diciembre al 6 de enero (fecha local) */
+  function esEpocaAnioNuevo(fecha) {
+    const d = fecha instanceof Date ? fecha : new Date();
+    const m = d.getMonth() + 1;
+    const dia = d.getDate();
+    return (m === 12 && dia >= 26) || (m === 1 && dia <= 6);
+  }
+
+  function temaAutomatico(fecha) {
+    if (esEpocaNavidad(fecha)) return "navidad";
+    if (esEpocaAnioNuevo(fecha)) return "anionuevo";
+    return "normal";
+  }
+
+  function normalizarTema(v) {
+    const s = String(v == null ? "" : v).trim().toLowerCase()
+      .replace(/ñ/g, "ni").replace(/[\s_-]+/g, "");
+    if (s === "navidad" || s === "anionuevo" || s === "normal" || s === "auto") return s;
+    return "";
   }
 
   /* Prioridad: query string (?tema=...) → LIGA.tema → fecha automática */
   function resolverTema(temaLiga, temaQuery, fecha) {
-    const norm = (v) => String(v == null ? "" : v).trim().toLowerCase();
-    const q = norm(temaQuery);
-    if (q === "navidad" || q === "normal") return q;
-    if (q === "auto") return esEpocaNavidad(fecha) ? "navidad" : "normal";
-    const l = norm(temaLiga);
-    if (l === "navidad" || l === "normal") return l;
-    return esEpocaNavidad(fecha) ? "navidad" : "normal";
+    const q = normalizarTema(temaQuery);
+    if (q === "navidad" || q === "anionuevo" || q === "normal") return q;
+    if (q === "auto") return temaAutomatico(fecha);
+    const l = normalizarTema(temaLiga);
+    if (l === "navidad" || l === "anionuevo" || l === "normal") return l;
+    return temaAutomatico(fecha);
+  }
+
+  /* Datos del banner y cuenta regresiva de Año Nuevo */
+  function infoAnioNuevo(fecha) {
+    const d = fecha instanceof Date ? fecha : new Date();
+    const y = d.getFullYear(), m = d.getMonth() + 1, dia = d.getDate();
+    const enCelebracion = m === 1 && dia <= 6;
+    const anioNuevo = enCelebracion ? y : y + 1;
+    const anioResumen = enCelebracion ? y - 1 : y;
+    const saludo = `¡Feliz ${anioNuevo}, Los 400!`;
+    const textoFeliz = `¡Feliz ${anioNuevo}! Que este año vengan más pichangas, más goles y menos lesiones`;
+
+    if (enCelebracion) {
+      return {
+        enCelebracion: true,
+        icono: "🥂",
+        titulo: saludo,
+        saludo,
+        texto: textoFeliz,
+        textoFeliz,
+        anioNuevo,
+        anioResumen,
+        objetivoMs: null,
+      };
+    }
+
+    const objetivoMs = new Date(anioNuevo, 0, 1, 0, 0, 0, 0).getTime();
+    const dias = Math.max(0, Math.ceil((objetivoMs - d.getTime()) / 86400000));
+    return {
+      enCelebracion: false,
+      icono: "⏳",
+      titulo: `Cuenta regresiva pa'l ${anioNuevo}`,
+      saludo,
+      texto: dias <= 1 ? `¡Ya casi es ${anioNuevo}! Última chance de cerrar arriba` : `Faltan ${dias} días para recibir el ${anioNuevo}`,
+      textoFeliz,
+      anioNuevo,
+      anioResumen,
+      objetivoMs,
+    };
+  }
+
+  /* Desglose en días, horas, minutos y segundos hasta la medianoche */
+  function cuentaRegresiva(objetivoMs, ahora) {
+    const now = (ahora instanceof Date ? ahora.getTime() : Number(ahora)) || Date.now();
+    const diffMs = objetivoMs - now;
+    if (!objetivoMs || diffMs <= 0) {
+      return { totalMs: 0, dias: 0, horas: 0, minutos: 0, segundos: 0, listo: true };
+    }
+    const seg = Math.floor(diffMs / 1000);
+    return {
+      totalMs: diffMs,
+      dias: Math.floor(seg / 86400),
+      horas: Math.floor((seg % 86400) / 3600),
+      minutos: Math.floor((seg % 3600) / 60),
+      segundos: seg % 60,
+      listo: false,
+    };
   }
 
   /* Cuenta regresiva y mensaje del banner navideño */
@@ -546,6 +623,132 @@
     return out;
   }
 
+  /* Premios de fin de año con tradiciones chilenas */
+  function premiosAnioNuevo(jugadores, partidos, filas, rachas) {
+    const jug = filas.filter((f) => f.pj > 0);
+    if (!jug.length) return [];
+    const rachaDe = (f) => (rachas && rachas[f.id] !== undefined ? rachas[f.id] : f.racha);
+    const out = [];
+    const mejores = (arr, val, min) => {
+      const vals = arr.map(val).filter((x) => x != null);
+      if (!vals.length) return [];
+      const max = Math.max.apply(null, vals);
+      if (!(max >= min)) return [];
+      return arr.filter((f) => val(f) === max);
+    };
+
+    // 1. Brindis del campeón (líder)
+    const lider = jug.filter((f) => f.pos === 1);
+    if (lider.length) {
+      out.push({ id: "brindis", icono: "🍾", titulo: "Brindis del campeón", ids: lider.map((f) => f.id), valor: lider[0].rend });
+    }
+
+    // 2. Las 12 uvas (más partidos con gol)
+    const uvas = mejores(jug, (f) => f.conGol, 1);
+    if (uvas.length && (uvas.length <= 2 || jug.length === 1)) {
+      out.push({ id: "uvas", icono: "🍇", titulo: "Las 12 uvas", ids: uvas.map((f) => f.id), valor: uvas[0].conGol });
+    }
+
+    // 3. Plato de lentejas (abundancia: mejor promedio de goles por partido)
+    const maxPJ = Math.max.apply(null, jug.map((f) => f.pj));
+    const minPJ = Math.max(1, Math.ceil(maxPJ / 2));
+    const lent = mejores(jug.filter((f) => f.pj >= minPJ), (f) => f.gpp, 0.01);
+    if (lent.length && (lent.length <= 2 || jug.length === 1)) {
+      out.push({ id: "lentejas", icono: "🥣", titulo: "Plato de lentejas", ids: lent.map((f) => f.id), valor: lent[0].gpp });
+    }
+
+    // 4. Vuelta con la maleta (más partidos jugados)
+    const maleta = jug.filter((f) => f.pj === maxPJ);
+    if (maleta.length && (maleta.length <= 2 || jug.length === 1)) {
+      out.push({ id: "maleta", icono: "🧳", titulo: "Vuelta con la maleta", ids: maleta.map((f) => f.id), valor: maxPJ });
+    }
+
+    // 5. Calzoncillo amarillo (quien más necesita suerte: racha de derrotas o peor %)
+    if (jug.length >= 2) {
+      const malaRacha = mejores(jug, (f) => { const r = rachaDe(f); return r && r.tipo === "D" ? r.n : 0; }, 2);
+      if (malaRacha.length && malaRacha.length <= 2) {
+        out.push({ id: "amarillo", icono: "💛", titulo: "Calzoncillo amarillo", ids: malaRacha.map((f) => f.id), valor: rachaDe(malaRacha[0]).n, motivo: "racha" });
+      } else {
+        const noLider = jug.filter((f) => f.pos !== 1);
+        if (noLider.length) {
+          const minRend = Math.min.apply(null, noLider.map((f) => f.rend));
+          const peores = noLider.filter((f) => f.rend === minRend);
+          if (peores.length && peores.length <= 2) {
+            out.push({ id: "amarillo", icono: "💛", titulo: "Calzoncillo amarillo", ids: peores.map((f) => f.id), valor: minRend, motivo: "rend" });
+          }
+        }
+      }
+    }
+
+    // 6. Rey del cotillón (más veces figura del partido)
+    const figs = figuras(jugadores, partidos);
+    const cot = mejores(jug, (f) => figs[f.id] || 0, 1);
+    if (cot.length && cot.length <= 2) {
+      out.push({ id: "cotillon", icono: "🎉", titulo: "Rey del cotillón", ids: cot.map((f) => f.id), valor: figs[cot[0].id] });
+    }
+
+    return out;
+  }
+
+  /* Propósitos de Año Nuevo distintos por jugador, basados en sus stats reales */
+  function propositosAnioNuevo(filas, anioDest) {
+    const jug = filas.filter((f) => f.pj > 0);
+    const maxGoles = jug.length ? Math.max.apply(null, jug.map((f) => f.goles)) : 0;
+    const minGoles = jug.length ? Math.min.apply(null, jug.map((f) => f.goles)) : 0;
+    const maxPJ = jug.length ? Math.max.apply(null, jug.map((f) => f.pj)) : 0;
+    const usados = new Set();
+
+    return filas.map((f) => {
+      if (!f.pj) {
+        return {
+          id: f.id,
+          icono: "🥾",
+          texto: `Debutar por fin en ${anioDest} y dejar de mirar las pichangas por WhatsApp`,
+        };
+      }
+      const gTxt = `${f.goles} ${f.goles === 1 ? "gol" : "goles"}`;
+      const cand = [];
+      if (f.pos === 1) {
+        cand.push({ k: "defender", icono: "🏆", texto: `Defender el #1 (${Math.round(f.rend)}%) y no confiarse a principios de ${anioDest}` });
+      }
+      if (f.goles === minGoles && minGoles < maxGoles) {
+        cand.push({ k: "masGoles", icono: "🎯", texto: `Pasar de ${gTxt} y dejar de rezarle al palo` });
+      }
+      if (f.goles === maxGoles && maxGoles > 0) {
+        cand.push({ k: "pichichi", icono: "👟", texto: `Superar los ${gTxt} sin olvidarse de pasar la pelota` });
+      }
+      if (f.d > f.v) {
+        cand.push({ k: "darVuelta", icono: "💛", texto: `Dar vuelta el balance (${f.v}V-${f.d}D) con calzoncillo amarillo en cada pichanga` });
+      }
+      if (maxPJ - f.pj >= 2) {
+        cand.push({ k: "asistencia", icono: "📅", texto: `Subir de ${f.pj} pichangas y no bajarse a última hora` });
+      }
+      if (f.hat === 0 && f.maxGol >= 2) {
+        cand.push({ k: "hattrick", icono: "🎩", texto: `Clavar el primer hat-trick (ya llegó a ${f.maxGol} goles en un partido)` });
+      }
+      if (f.hat >= 1) {
+        cand.push({ k: "masHat", icono: "🎩", texto: `Sumar otro hat-trick a ${f.hat === 1 ? "ese que ya se llevó" : `los ${f.hat} que ya metió`}` });
+      }
+      if (f.peorD >= 2) {
+        cand.push({ k: "sinRachaD", icono: "🔥", texto: `No repetir nunca más esa racha de ${f.peorD} derrotas seguidas` });
+      }
+      if (f.mejorV >= 2) {
+        cand.push({ k: "superarRacha", icono: "🚀", texto: `Romper su propia marca de ${f.mejorV} victorias seguidas` });
+      }
+      if (f.conGol < f.pj) {
+        cand.push({ k: "mojar", icono: "⚽", texto: `Anotar en más de ${f.conGol} de ${f.pj} pichangas y no irse en blanco` });
+      }
+      cand.push({ k: "subirRend", icono: "📈", texto: `Superar el ${Math.round(f.rend)}% de rendimiento y pelear la punta` });
+      cand.push({ k: "constancia", icono: "💪", texto: `Mantener las ${f.pj} pichangas y pasar de ${f.pts} puntos en ${anioDest}` });
+      cand.push({ k: "punteria", icono: "✨", texto: `Mejorar la puntería pa' dejar atrás la marca de ${gTxt}` });
+      cand.push({ k: "tercerTiempo", icono: "🥂", texto: `Llegar sin lesiones a todas las pichangas del ${anioDest}` });
+
+      const elegido = cand.find((c) => !usados.has(c.k)) || cand[0];
+      usados.add(elegido.k);
+      return { id: f.id, icono: elegido.icono, texto: elegido.texto };
+    });
+  }
+
   /* Resumen anual estilo Wrapped (#/resumen) */
   function resumenAnio(jugadores, partidos, anio, mesActual) {
     const anios = Array.from(new Set(partidos.map((p) => p.fecha.y))).sort((a, b) => b - a);
@@ -554,7 +757,7 @@
       return {
         anio, anios, ps: [], totalPartidos: 0, totalGoles: 0, gpp: 0,
         mesMasActivo: null, diaFavorito: null, totalHat: 0, mejorRacha: null,
-        mejorPartido: null, mejorDupla: null, filas: [], tarjetas: [], premiosNav: [],
+        mejorPartido: null, mejorDupla: null, filas: [], tarjetas: [], premiosNav: [], premiosNY: [], propositos: [],
       };
     }
 
@@ -699,6 +902,8 @@
       filas,
       tarjetas,
       premiosNav: premiosNavidad(jugadores, ps, filas, null),
+      premiosNY: premiosAnioNuevo(jugadores, ps, filas, null),
+      propositos: propositosAnioNuevo(filas, anio + 1),
     };
   }
 
@@ -707,6 +912,7 @@
     claveMes, parseMes, nombreMes, parseFecha, parseEntrada, normalizar,
     statsJugador, comparar, mismoPuesto, tabla, movimientos, premios,
     campeonesMes, duelo, evolucion, listaMeses, resumenPartido,
-    esEpocaNavidad, resolverTema, infoNavidad, premiosNavidad, resumenAnio,
+    esEpocaNavidad, esEpocaAnioNuevo, resolverTema, infoNavidad, infoAnioNuevo,
+    cuentaRegresiva, premiosNavidad, premiosAnioNuevo, propositosAnioNuevo, resumenAnio,
   };
 });

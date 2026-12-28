@@ -161,7 +161,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .seg-b:hover { color: var(--text); }
 .seg-b.on { background: rgba(255, 255, 255, 0.12); color: var(--text); }
 
-.grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 16px 0; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0; }
 .grid2 > .card { margin: 0; }
 
 .empty { text-align: center; padding: 46px 20px; border: 1px dashed var(--line-2); border-radius: var(--r); margin: 18px 0; color: var(--muted); }
@@ -504,7 +504,7 @@ a.hist-f:hover { color: var(--accent); }
 /* ---------------- Responsive ---------------- */
 
 @media (min-width: 960px) {
-  .grid2 { grid-template-columns: 1fr 1fr; align-items: start; }
+  .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
 
 
@@ -794,19 +794,215 @@ body.pausa-nieve .nieve i, body.pausa-nieve .nieve span, body.pausa-nieve .nieve
 @keyframes girar { to { transform: rotate(var(--rot)); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .nieve { display: none !important; }
-  .guirnalda i { animation: none !important; opacity: 0.85; }
+  .nieve, .fuegos { display: none !important; }
+  .guirnalda i, .luces-ny i { animation: none !important; opacity: 0.85; }
+}
+
+/* =====================================================================
+   MODO AÑO NUEVO (solo activo cuando <body> tiene la clase .anionuevo)
+   ===================================================================== */
+
+body.anionuevo {
+  --bg: #050816;
+  --solid: #0b1126;
+  --ny-gold: #ffd54f;
+  --ny-silver: #dbe4f0;
+  --ny-blue: #60a5fa;
+  --ny-indigo: #818cf8;
+}
+
+body.anionuevo main,
+body.anionuevo .footer,
+body.anionuevo #avisos { position: relative; z-index: 1; }
+
+body.anionuevo .bg {
+  background:
+    radial-gradient(1000px 560px at 50% -12%, rgba(255, 213, 79, 0.16), transparent 62%),
+    radial-gradient(760px 520px at 105% 28%, rgba(96, 165, 250, 0.14), transparent 60%),
+    radial-gradient(700px 480px at -10% 82%, rgba(129, 140, 248, 0.12), transparent 60%),
+    var(--bg);
+}
+body.anionuevo .bg::before,
+body.anionuevo .bg::after { border-color: rgba(255, 213, 79, 0.06); }
+
+body.anionuevo .topbar { border-bottom-color: rgba(255, 213, 79, 0.22); }
+body.anionuevo .topbar::before { background: rgba(5, 8, 22, 0.78); }
+body.anionuevo .brand-ball { filter: drop-shadow(0 0 12px rgba(255, 213, 79, 0.55)); }
+body.anionuevo .brand-txt b { color: var(--ny-gold); text-shadow: 0 0 18px rgba(255, 213, 79, 0.5); }
+body.anionuevo .eyebrow { color: var(--ny-gold); }
+body.anionuevo .tabs a.on { color: var(--ny-gold); background: rgba(255, 213, 79, 0.12); }
+body.anionuevo .chip.on {
+  background: linear-gradient(135deg, #ffd54f, #f59e0b);
+  color: #161003;
+  border-color: rgba(255, 213, 79, 0.65);
+  box-shadow: 0 6px 18px -8px rgba(255, 213, 79, 0.85);
+}
+body.anionuevo .chip.on .chip-n { background: rgba(0, 0, 0, 0.18); }
+body.anionuevo .ult-strip { border-color: rgba(255, 213, 79, 0.28); background: rgba(96, 165, 250, 0.08); }
+body.anionuevo .us-h { color: var(--ny-gold); }
+
+body.anionuevo .pod-1 .pod-top { margin-top: 38px; }
+body.anionuevo .pod-1 .av {
+  border-color: var(--ny-gold);
+  box-shadow: 0 0 0 5px rgba(129, 140, 248, 0.26), 0 0 44px -4px rgba(255, 213, 79, 0.68);
+}
+body.anionuevo .pod-1 .pod-base {
+  background: linear-gradient(180deg, rgba(255, 213, 79, 0.24), rgba(96, 165, 250, 0.06));
+  border-color: rgba(255, 213, 79, 0.42);
+}
+
+body.anionuevo .wr-hero {
+  border-color: rgba(255, 213, 79, 0.34);
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgba(255, 213, 79, 0.18), transparent 62%),
+    radial-gradient(80% 130% at 100% 100%, rgba(96, 165, 250, 0.18), transparent 62%),
+    rgba(255, 255, 255, 0.03);
+}
+
+/* Gorro de fiesta sobre el avatar del líder */
+.party-hat {
+  position: absolute; top: -40%; left: 16%; width: 72%; z-index: 2;
+  pointer-events: none; transform-origin: 50% 85%; transform: rotate(12deg);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+
+/* Canvas de fuegos artificiales (de fondo detrás de las tarjetas; al frente en el final) */
+.fuegos {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; opacity: 0.72;
+}
+.fuegos.en-frente { z-index: 40; opacity: 1; }
+
+/* Luces doradas y serpentinas CSS en la barra superior */
+.luces-ny {
+  position: absolute; left: 0; right: 0; bottom: -12px; height: 16px;
+  display: flex; justify-content: space-around; align-items: flex-start;
+  pointer-events: none; overflow: hidden; padding: 0 8px;
+}
+.luces-ny::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 213, 79, 0.4) 15%, rgba(219, 228, 240, 0.35) 50%, rgba(255, 213, 79, 0.4) 85%, transparent);
+}
+.luces-ny i {
+  position: relative; width: 7px; height: 7px; margin-top: 4px;
+  background: var(--lc, #ffd54f);
+  border-radius: 2px; transform: rotate(45deg);
+  box-shadow: 0 0 9px 1px var(--lc, #ffd54f);
+  animation: brillar 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.23s);
+}
+.luces-ny i:nth-child(3n + 1) { --lc: #ffd54f; }
+.luces-ny i:nth-child(3n + 2) { --lc: #e2e8f0; width: 6px; height: 6px; }
+.luces-ny i:nth-child(3n + 3) {
+  --lc: #fbbf24; width: 3px; height: 11px; margin-top: 2px;
+  border-radius: 999px; transform: rotate(-18deg);
+  box-shadow: 0 0 7px rgba(255, 213, 79, 0.65);
+}
+
+/* Banner y cuenta regresiva de Año Nuevo */
+.ny-banner {
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgba(255, 213, 79, 0.20), transparent 65%),
+    radial-gradient(90% 140% at 100% 100%, rgba(96, 165, 250, 0.18), transparent 65%),
+    rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 213, 79, 0.34);
+}
+.ny-banner-main { flex: 1; min-width: 0; }
+.ny-banner-body { flex: 1; min-width: 0; }
+.ny-cd {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px; margin-top: 8px; max-width: 310px;
+}
+.ny-cd-u {
+  display: flex; flex-direction: column; align-items: center; min-width: 0;
+  padding: 6px 4px 5px; border-radius: 10px;
+  background: rgba(5, 8, 22, 0.56);
+  border: 1px solid rgba(255, 213, 79, 0.25);
+}
+.ny-cd-u b {
+  font-family: var(--display); font-weight: 600; font-size: 1.75rem; line-height: 0.9;
+  padding-top: 3px; color: var(--ny-gold); font-variant-numeric: tabular-nums;
+}
+.ny-cd-u span {
+  font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--ny-silver); font-weight: 700; margin-top: 2px;
+}
+.ny-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; align-items: center; }
+.btn-ny {
+  padding: 9px 15px; font-size: 0.9rem; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.07); color: var(--ny-gold);
+  border: 1px solid rgba(255, 213, 79, 0.36); box-shadow: none;
+}
+.btn-ny:hover {
+  background: rgba(255, 213, 79, 0.16);
+  box-shadow: 0 8px 20px -10px rgba(255, 213, 79, 0.75);
+}
+
+/* Premios de fin de año */
+.ny-awards {
+  border-color: rgba(255, 213, 79, 0.28);
+  background:
+    radial-gradient(80% 120% at 100% 0%, rgba(96, 165, 250, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
+}
+.aw-brindis .aw-ic { background: rgba(255, 213, 79, 0.20); }
+.aw-uvas .aw-ic { background: rgba(192, 132, 252, 0.18); }
+.aw-lentejas .aw-ic { background: rgba(251, 146, 60, 0.18); }
+.aw-maleta .aw-ic { background: rgba(96, 165, 250, 0.18); }
+.aw-amarillo .aw-ic { background: rgba(250, 204, 21, 0.18); }
+.aw-cotillon .aw-ic { background: rgba(244, 114, 182, 0.18); }
+
+/* Tarjeta de Propósitos en #/resumen */
+.ny-props {
+  border-color: rgba(255, 213, 79, 0.28);
+  background:
+    radial-gradient(80% 120% at 0% 0%, rgba(255, 213, 79, 0.10), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
+}
+.prop-list { list-style: none; display: grid; gap: 10px; }
+.prop {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line);
+  animation: fadeUp 0.5s both; animation-delay: calc(var(--i) * 80ms + 0.1s);
+}
+.prop-who {
+  display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.02rem;
+  align-self: flex-start;
+}
+.prop-who:hover span { color: var(--ny-gold); }
+.prop-txt {
+  display: flex; align-items: flex-start; gap: 8px;
+  color: var(--ny-silver); font-size: 0.92rem; line-height: 1.4;
+}
+.prop-ic { flex: none; font-size: 1.1rem; line-height: 1.25; }
+
+@keyframes brillar {
+  0%, 100% { opacity: 1; filter: brightness(1.1); }
+  50% { opacity: 0.35; filter: brightness(0.8); }
 }
 
 @media (min-width: 960px) {
-  .nav-aw-list { grid-template-columns: 1fr 1fr; }
+  .nav-aw-list, .prop-list { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 759px) {
+  body.anionuevo .tabs { background: rgba(7, 11, 26, 0.94); }
   .nav-banner { flex-direction: column; align-items: stretch; padding: 14px; gap: 12px; }
   .nav-cta { width: 100%; }
+  .ny-cd { max-width: 100%; gap: 6px; }
+  .ny-actions { width: 100%; }
+  .ny-actions .nav-cta, .ny-actions .btn-ny { flex: 1 1 130px; width: auto; }
   .wr-hero { padding: 18px 16px; }
   .wr-hero .hero-act { width: 100%; }
   .wr-hero .btn { flex: 1; }
-  .guirnalda i:nth-child(n + 11) { display: none; }
+  .guirnalda i:nth-child(n + 11), .luces-ny i:nth-child(n + 11) { display: none; }
+}
+
+@media (max-width: 380px) {
+  .ny-banner { padding: 12px; }
+  .ny-banner .nav-banner-txt { gap: 10px; }
+  .ny-banner .nav-banner-ic { font-size: 1.55rem; }
+  .ny-cd-u { padding: 5px 2px 4px; }
+  .ny-cd-u b { font-size: 1.45rem; }
+  .ny-cd-u span { font-size: 0.6rem; }
 }

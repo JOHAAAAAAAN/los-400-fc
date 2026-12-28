@@ -16,6 +16,15 @@ Tabla, rachas, goleadores y partidos del grupo. Página 100 % estática: se publ
 - Se ve bien en celular (menú abajo, como app) y se puede "Agregar a pantalla de inicio".
 - Si `data.js` tiene algún error de tipeo, la página avisa qué revisar en vez de quedar en blanco.
 
+## Temas de temporada
+
+Se activan solos según la fecha y se apagan solos:
+
+- **Navidad** 🎄: del 30 de noviembre al 25 de diciembre.
+- **Año Nuevo** 🥂: del 26 de diciembre al 6 de enero, con fuegos artificiales y cuenta regresiva.
+
+Para forzar uno, en `js/data.js` cambia `tema` a `"navidad"`, `"anionuevo"` o `"normal"` (`"auto"` lo deja automático). Para solo mirarlo, agrega `?tema=anionuevo` a la dirección.
+
 ## Publicarla en GitHub (repo nuevo)
 
 1. En GitHub: **+ → New repository**. Nombre: `los-400-fc`, **Public**, sin README. **Create repository**.

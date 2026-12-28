@@ -42,15 +42,127 @@
   const temaQuery = (() => {
     try { return new URLSearchParams(location.search).get("tema"); } catch (e) { return null; }
   })();
-  const ES_NAVIDAD = S.resolverTema(LIGA_C.tema, temaQuery, hoy) === "navidad";
+  const TEMA_ID = S.resolverTema(LIGA_C.tema, temaQuery, hoy);
+  const ES_NAVIDAD = TEMA_ID === "navidad";
+  const ES_ANIO_NUEVO = TEMA_ID === "anionuevo";
+  const ES_FESTIVO = ES_NAVIDAD || ES_ANIO_NUEVO;
   const NAV_INFO = ES_NAVIDAD ? S.infoNavidad(hoy) : null;
-  const IC_LIDER = ES_NAVIDAD ? "🎅" : "👑";
-  const GORRO_SVG = '<svg class="hat-svg" viewBox="0 0 64 48" aria-hidden="true">' +
+  const ANIO_INFO = ES_ANIO_NUEVO ? S.infoAnioNuevo(hoy) : null;
+
+  const GORRO_NAVIDAD_SVG = '<svg class="hat-svg" viewBox="0 0 64 48" aria-hidden="true">' +
     '<path d="M10 36 C12 16 22 4 34 5 C45 6 53 14 55 23 L46 25 C44 19 41 17 38 18 C42 23 45 29 46 36 Z" fill="#dc2626"/>' +
     '<path d="M38 18 C42 23 45 29 46 36 L39 36 C38 29 36 22 33 17 Z" fill="#991b1b" opacity="0.45"/>' +
     '<path d="M7 39 C7 34 12 31 18 32 C23 30 33 30 38 32 C44 31 49 34 49 39 C49 43 44 45 38 43 C32 42 24 42 18 43 C12 45 7 43 7 39 Z" fill="#f8fafc"/>' +
     '<circle cx="55" cy="24" r="6.5" fill="#ffffff"/>' +
     '</svg>';
+
+  // Gorro de fiesta de Año Nuevo: cono con rayas y puntos, pompón arriba y flecos en la base
+  const GORRO_FIESTA_SVG = '<svg class="hat-svg" viewBox="0 0 64 56" aria-hidden="true">' +
+    '<path d="M32 10 L51 43 Q32 48 13 43 Z" fill="#1d4ed8"/>' +
+    '<path d="M25 22 L42 28 L45 33 L22 27 Z" fill="#ffd54f"/>' +
+    '<path d="M18 34 L48 40 L50 43 Q32 47 15 43 Z" fill="#ffd54f" opacity="0.92"/>' +
+    '<path d="M32 10 L51 43 Q42 46 33 46 Z" fill="#0b1330" opacity="0.24"/>' +
+    '<circle cx="31" cy="18" r="2.2" fill="#f8fafc"/>' +
+    '<circle cx="29" cy="31" r="2.3" fill="#fb7185"/>' +
+    '<circle cx="38" cy="34" r="2" fill="#e2e8f0"/>' +
+    '<circle cx="23" cy="38" r="1.9" fill="#c084fc"/>' +
+    '<path d="M11 43 Q14.5 50 18 44 Q21.5 51 25 45 Q28.5 52 32 45.5 Q35.5 52 39 45 Q42.5 51 46 44 Q49.5 50 53 43 L51 41 Q32 46 13 41 Z" fill="#fbbf24"/>' +
+    '<path d="M13 45 L14 49 M20 46 L20.5 50 M27 47 L27 51 M34 47 L34 51 M41 46 L40.5 50 M48 45 L47 49" stroke="#e2e8f0" stroke-width="1.5" stroke-linecap="round"/>' +
+    '<circle cx="32" cy="8.5" r="5.5" fill="#ffd54f"/>' +
+    '<circle cx="30" cy="7" r="2" fill="#fef9c3"/>' +
+    '<path d="M32 1.5 V4 M26 4 L28 5.5 M38 4 L36 5.5" stroke="#fef9c3" stroke-width="1.6" stroke-linecap="round"/>' +
+    '</svg>';
+
+  // Configuración centralizada por temporada (evita repartir condicionales por todo el archivo)
+  const TEMAS = {
+    normal: {
+      id: "normal",
+      clase: "",
+      themeColor: "#070b09",
+      brandIcon: "⚽",
+      pieIcon: "⚽",
+      liderIcon: "👑",
+      gorroSvg: "",
+      gorroClase: "",
+      sharePrefix: "⚽",
+      shareSuffix: "",
+      resumenIcon: "✨",
+      vacioResumenIcon: "📅",
+      premiosTitulo: "",
+      canvas: {
+        bgTop: "#0c1d15",
+        bgBot: "#050807",
+        glow1: "rgba(0,230,118,0.20)",
+        glow2: null,
+        cancha: "rgba(0,230,118,0.07)",
+        shadow: "rgba(0,230,118,0.55)",
+        acento: "#00e676",
+        tituloWrap: (n) => n,
+        premiosTitulo: "PREMIOS",
+        pieExtra: "",
+        deco: null,
+      },
+    },
+    navidad: {
+      id: "navidad",
+      clase: "navidad",
+      themeColor: "#0a1510",
+      brandIcon: "🎄",
+      pieIcon: "🎄",
+      liderIcon: "🎅",
+      gorroSvg: GORRO_NAVIDAD_SVG,
+      gorroClase: "santa-hat",
+      sharePrefix: "🎄⚽",
+      shareSuffix: " 🎅",
+      resumenIcon: "✨🎄",
+      vacioResumenIcon: "🎄",
+      premiosTitulo: "🎄 Premios navideños",
+      canvas: {
+        bgTop: "#0d2218",
+        bgBot: "#050807",
+        glow1: "rgba(239,68,68,0.18)",
+        glow2: "rgba(255,213,79,0.12)",
+        cancha: "rgba(255,213,79,0.08)",
+        shadow: "rgba(255,213,79,0.5)",
+        acento: "#ffd54f",
+        tituloWrap: (n) => `🎄 ${n} 🎄`,
+        premiosTitulo: "🎄 PREMIOS",
+        pieExtra: "  ·  🎄 ¡Felices fiestas!",
+        deco: "navidad",
+      },
+    },
+    anionuevo: {
+      id: "anionuevo",
+      clase: "anionuevo",
+      themeColor: "#070b18",
+      brandIcon: "🥂",
+      pieIcon: "🥂",
+      liderIcon: "🥳",
+      gorroSvg: GORRO_FIESTA_SVG,
+      gorroClase: "party-hat",
+      sharePrefix: "🥂⚽",
+      shareSuffix: " 🥳",
+      resumenIcon: "🎆✨",
+      vacioResumenIcon: "🎆",
+      premiosTitulo: "🥂 Premios de fin de año",
+      canvas: {
+        bgTop: "#0b1330",
+        bgBot: "#050712",
+        glow1: "rgba(255,213,79,0.18)",
+        glow2: "rgba(96,165,250,0.15)",
+        cancha: "rgba(255,213,79,0.08)",
+        shadow: "rgba(255,213,79,0.55)",
+        acento: "#ffd54f",
+        tituloWrap: (n) => `✨ ${n} ✨`,
+        premiosTitulo: "🥂 PREMIOS",
+        pieExtra: `  ·  🥂 ¡Feliz ${ANIO_INFO ? ANIO_INFO.anioNuevo : hoy.getFullYear() + 1}!`,
+        deco: "anionuevo",
+      },
+    },
+  };
+  const TEMA = TEMAS[TEMA_ID] || TEMAS.normal;
+  const IC_LIDER = TEMA.liderIcon;
+  const gorroHTML = () => (TEMA.gorroSvg ? `<span class="leader-hat ${TEMA.gorroClase}" aria-hidden="true">${TEMA.gorroSvg}</span>` : "");
   P.forEach((p) => {
     if (p.fecha.orden > HOY_ORDEN) DB.avisos.push(`Partido #${p.idx + 1} tiene fecha futura (${p.fecha.larga}). ¿Error de tipeo?`);
   });
@@ -195,27 +307,33 @@
 
     if (!ps.length) {
       return chips(scope, "#/mes/", "Temporada", "#/temporada") +
-        (ES_NAVIDAD ? bannerNavidadHTML() : "") + hero +
+        bannerTemporadaHTML() + hero +
         vacio("📅", scope === HOY_MES ? "Todavía no hay partidos este mes" : "No hubo partidos este mes",
           'Cuando jueguen, agrégalo en <code>js/data.js</code>.');
     }
 
     const rachaCol = esActual ? "Racha actual" : null;
     return chips(scope, "#/mes/", "Temporada", "#/temporada") +
-      (ES_NAVIDAD ? bannerNavidadHTML() : "") + hero +
+      bannerTemporadaHTML() + hero +
       ultimoStrip(ps, scope) +
       podio(filas) +
       tablaHTML(filas, mov, rachaCol) +
       `<div class="grid2">${premiosHTML(filas, esActual ? RACHA_ACTUAL : null, !esActual)}${evolucionHTML(ps, scope)}</div>` +
-      (ES_NAVIDAD ? premiosNavidadHTML(ps, filas, esActual ? RACHA_ACTUAL : null, scope) : "") +
+      premiosTemporadaHTML(ps, filas, esActual ? RACHA_ACTUAL : null, scope) +
       ultimosHTML(ps, scope) +
       (scope === "temporada" ? `<div class="grid2">${recordsHTML()}${palmaresHTML()}</div>` : "");
   }
 
   function anioResumenPorDefecto() {
     const anios = Array.from(new Set(P.map((p) => p.fecha.y))).sort((a, b) => b - a);
-    const pref = NAV_INFO ? NAV_INFO.anioResumen : hoy.getFullYear();
+    const pref = NAV_INFO ? NAV_INFO.anioResumen : ANIO_INFO ? ANIO_INFO.anioResumen : hoy.getFullYear();
     return anios.includes(pref) ? pref : (anios[0] || pref);
+  }
+
+  function bannerTemporadaHTML() {
+    if (ES_NAVIDAD) return bannerNavidadHTML();
+    if (ES_ANIO_NUEVO) return bannerAnioNuevoHTML();
+    return "";
   }
 
   function bannerNavidadHTML() {
@@ -231,6 +349,41 @@
       </div>
       <a class="nav-cta" href="#/resumen">✨ Resumen ${anio} ${icon("right")}</a>
     </section>`;
+  }
+
+  function bannerAnioNuevoHTML() {
+    const info = S.infoAnioNuevo(new Date());
+    const anio = anioResumenPorDefecto();
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const c = !info.enCelebracion && info.objetivoMs ? S.cuentaRegresiva(info.objetivoMs, new Date()) : null;
+    const yaEs = info.enCelebracion || (c && c.listo);
+    const cuerpo = yaEs
+      ? `<p class="nav-banner-s">${esc(info.textoFeliz)}</p>`
+      : `<div class="ny-cd" data-countdown="${info.objetivoMs}" data-anio="${info.anioNuevo}">
+          <div class="ny-cd-u"><b data-cd="d">${c.dias}</b><span>Días</span></div>
+          <div class="ny-cd-u"><b data-cd="h">${pad2(c.horas)}</b><span>Hrs</span></div>
+          <div class="ny-cd-u"><b data-cd="m">${pad2(c.minutos)}</b><span>Min</span></div>
+          <div class="ny-cd-u"><b data-cd="s">${pad2(c.segundos)}</b><span>Seg</span></div>
+        </div>`;
+    return `<section class="nav-banner ny-banner" aria-label="Año Nuevo">
+      <div class="nav-banner-txt ny-banner-main">
+        <span class="nav-banner-ic" data-ny-ic aria-hidden="true">${yaEs ? "🥂" : info.icono}</span>
+        <div class="ny-banner-body">
+          <p class="nav-banner-t" data-ny-t>${esc(yaEs ? info.saludo : info.titulo)}</p>
+          ${cuerpo}
+        </div>
+      </div>
+      <div class="ny-actions">
+        <a class="nav-cta" href="#/resumen">✨ Resumen ${anio} ${icon("right")}</a>
+        <button class="btn btn-ny" type="button" data-action="fuegos">🎉 Lanzar fuegos</button>
+      </div>
+    </section>`;
+  }
+
+  function premiosTemporadaHTML(ps, filas, rachas, scopeLabel) {
+    if (ES_NAVIDAD) return premiosNavidadHTML(ps, filas, rachas, scopeLabel);
+    if (ES_ANIO_NUEVO) return premiosAnioNuevoHTML(ps, filas, rachas, scopeLabel);
+    return "";
   }
 
   function premiosNavidadHTML(ps, filas, rachas, scopeLabel) {
@@ -254,11 +407,47 @@
       : /^\d{4}-\d{2}$/.test(scopeLabel) ? S.nombreMes(scopeLabel)
       : scopeLabel;
     return `<section class="card awards nav-awards">
-      <header class="card-h"><h2>🎄 Premios navideños</h2><span class="card-hint">${esc(sub)}</span></header>
+      <header class="card-h"><h2>${TEMAS.navidad.premiosTitulo}</h2><span class="card-hint">${esc(sub)}</span></header>
       <ul class="aw-list nav-aw-list">${lista.map((p, i) => `
         <li class="aw aw-nav aw-${p.id}" style="--i:${i}">
           <span class="aw-ic" aria-hidden="true">${p.icono}</span>
           <div class="aw-body"><span class="aw-t">${p.titulo}</span><span class="aw-d">${desc(p)}</span></div>
+          <div class="aw-who">
+            <span class="aw-people">${p.ids.map((id) => `<a href="${urlJugador(id)}" class="aw-p">${avatar(id, 28)}<span>${esc(nombre(id))}</span></a>`).join("")}</span>
+            <span class="aw-v">${valor(p)}</span>
+          </div>
+        </li>`).join("")}</ul>
+    </section>`;
+  }
+
+  function premiosAnioNuevoHTML(ps, filas, rachas, scopeLabel) {
+    const lista = S.premiosAnioNuevo(J, ps, filas, rachas);
+    if (!lista.length) return "";
+    const desc = (p) => ({
+      brindis: "El #1 levanta la copa de espumante",
+      uvas: "Pide un deseo en cada pichanga que anota",
+      lentejas: "Abundancia pura frente al arco",
+      maleta: "Listo pa' viajar a cualquier cancha",
+      amarillo: p.motivo === "racha" ? "Necesita suerte urgente (racha de derrotas)" : "Pa' dar vuelta el año con mejor suerte",
+      cotillon: "El que más brilló en la cancha",
+    }[p.id] || "");
+    const valor = (p) => ({
+      brindis: pct(p.valor),
+      uvas: plural(p.valor, "PJ con gol", "PJ con gol"),
+      lentejas: dec2(p.valor) + " por PJ",
+      maleta: plural(p.valor, "pichanga"),
+      amarillo: p.motivo === "racha" ? p.valor + " seguidas" : pct(p.valor),
+      cotillon: plural(p.valor, "vez", "veces"),
+    }[p.id] || "");
+    const sub = scopeLabel === "temporada" ? "Temporada"
+      : /^\d{4}-\d{2}$/.test(scopeLabel) ? S.nombreMes(scopeLabel)
+      : scopeLabel;
+    return `<section class="card awards nav-awards ny-awards">
+      <header class="card-h"><h2>${TEMAS.anionuevo.premiosTitulo}</h2><span class="card-hint">${esc(sub)}</span></header>
+      <ul class="aw-list nav-aw-list">${lista.map((p, i) => `
+        <li class="aw aw-nav aw-${p.id}" style="--i:${i}">
+          <span class="aw-ic" aria-hidden="true">${p.icono}</span>
+          <div class="aw-body"><span class="aw-t">${esc(p.titulo)}</span><span class="aw-d">${esc(desc(p))}</span></div>
           <div class="aw-who">
             <span class="aw-people">${p.ids.map((id) => `<a href="${urlJugador(id)}" class="aw-p">${avatar(id, 28)}<span>${esc(nombre(id))}</span></a>`).join("")}</span>
             <span class="aw-v">${valor(p)}</span>
@@ -299,7 +488,7 @@
     return `<section class="podium n${top.length}" aria-label="Podio">${top.map((f, i) => `
       <a class="pod pod-${i + 1}" href="${urlJugador(f.id)}" style="--c:${esc(f.jugador.color)}">
         <div class="pod-top">
-          ${f.pos === 1 ? (ES_NAVIDAD ? `<span class="santa-hat" aria-hidden="true">${GORRO_SVG}</span>` : '<span class="crown" aria-hidden="true">👑</span>') : ""}
+          ${f.pos === 1 ? (TEMA.gorroSvg ? gorroHTML() : '<span class="crown" aria-hidden="true">👑</span>') : ""}
           ${avatar(f.id, i === 0 ? 116 : 88, "pod-av")}
           <span class="medal"${f.pos === 4 ? ' title="Medalla de madera"' : ' aria-hidden="true"'}>${medallas[f.pos - 1] || ""}</span>
         </div>
@@ -536,7 +725,7 @@
     const cabecera = `
       <a class="back" href="#/jugadores">${icon("left")} Plantel</a>
       <section class="profile" style="--c:${esc(j.color)}">
-        <div class="pf-av${ES_NAVIDAD && f.pos === 1 ? " has-hat" : ""}">${avatar(id, 132)}${ES_NAVIDAD && f.pos === 1 ? `<span class="santa-hat" aria-hidden="true">${GORRO_SVG}</span>` : ""}</div>
+        <div class="pf-av${TEMA.gorroSvg && f.pos === 1 ? " has-hat" : ""}">${avatar(id, 132)}${TEMA.gorroSvg && f.pos === 1 ? gorroHTML() : ""}</div>
         <div class="pf-info">
           <p class="eyebrow">${f.pos ? `#${f.pos} de ${ranked} en la temporada` : "Todavía no debuta"}</p>
           <h1>${esc(j.nombre)}${f.pos === 1 ? ` <span class="h-crown" title="Líder">${IC_LIDER}</span>` : ""}</h1>
@@ -665,7 +854,7 @@
       </section>`;
 
     if (!res.ps.length) {
-      return cabecera + vacio("🎄", `Sin pichangas en ${anio}`, 'Cuando jueguen, agrégalo en <code>js/data.js</code>.');
+      return cabecera + vacio(TEMA.vacioResumenIcon, `Sin pichangas en ${anio}`, 'Cuando jueguen, agrégalo en <code>js/data.js</code>.');
     }
 
     const mesTop = res.mesMasActivo ? S.nombreMes(res.mesMasActivo.mes) : "—";
@@ -690,7 +879,9 @@
       ${matchCard(res.mejorPartido.p)}
     </section>` : "";
 
-    const premiosHTMLNav = premiosNavidadHTML(res.ps, res.filas, null, `Año ${anio}`);
+    const premiosHTMLTemp = ES_ANIO_NUEVO
+      ? premiosAnioNuevoHTML(res.ps, res.filas, null, `Año ${anio}`)
+      : premiosNavidadHTML(res.ps, res.filas, null, `Año ${anio}`);
 
     const tarjetasHTML = `<section class="wr-sec">
       <header class="wr-sec-h"><h2>Uno por uno en ${anio}</h2><span class="card-hint">Toca una tarjeta para ver su ficha</span></header>
@@ -704,7 +895,7 @@
           : "";
         return `<a class="wr-card${f.pos === 1 ? " wr-first" : ""}" href="${urlJugador(f.id)}" style="--c:${esc(j.color)};--i:${i}">
           <div class="wr-top">
-            ${ES_NAVIDAD && f.pos === 1 ? `<span class="av-hat">${avatar(f.id, 64)}<span class="santa-hat" aria-hidden="true">${GORRO_SVG}</span></span>` : avatar(f.id, 64)}
+            ${TEMA.gorroSvg && f.pos === 1 ? `<span class="av-hat">${avatar(f.id, 64)}${gorroHTML()}</span>` : avatar(f.id, 64)}
             <div class="wr-who">
               <span class="wr-rk">${f.pos ? `#${f.pos} del año` : "Sin debutar"}${f.pos === 1 ? " " + IC_LIDER : ""}${t.titulosMes ? ` · 🏆×${t.titulosMes}` : ""}</span>
               <h3>${esc(j.nombre)}</h3>
@@ -726,7 +917,22 @@
       }).join("")}</div>
     </section>`;
 
-    return cabecera + kpisHTML + partidoHTML + premiosHTMLNav + tarjetasHTML;
+    const propHTML = ES_ANIO_NUEVO ? propositosHTML(res.propositos, anio) : "";
+
+    return cabecera + kpisHTML + partidoHTML + premiosHTMLTemp + tarjetasHTML + propHTML;
+  }
+
+  function propositosHTML(lista, anio) {
+    if (!lista || !lista.length) return "";
+    const sig = anio + 1;
+    return `<section class="card ny-props">
+      <header class="card-h"><h2>🥂 Propósitos ${sig}</h2><span class="card-hint">Según los números de ${anio}</span></header>
+      <ul class="prop-list">${lista.map((p, i) => `
+        <li class="prop" style="--i:${i}">
+          <a class="prop-who" href="${urlJugador(p.id)}">${avatar(p.id, 38)}<span>${esc(nombre(p.id))}</span></a>
+          <p class="prop-txt"><span class="prop-ic" aria-hidden="true">${p.icono}</span><span>${esc(p.texto)}</span></p>
+        </li>`).join("")}</ul>
+    </section>`;
   }
 
   function noEncontrado() {
@@ -833,27 +1039,38 @@
     const filas = S.tabla(J, ps);
     const medallas = ["🥇", "🥈", "🥉", "🪵"];
     const titulo = scope === "temporada" ? `Temporada${DB.inicio ? ` (desde ${S.nombreMes(DB.inicio).toLowerCase()})` : ""}` : S.nombreMes(scope);
-    const lineas = ES_NAVIDAD
-      ? [`🎄⚽ *${LIGA_C.nombre}* · ${titulo} 🎅`, `${NAV_INFO.icono} ${NAV_INFO.texto}`, plural(ps.length, "partido jugado", "partidos jugados"), ""]
-      : [`⚽ *${LIGA_C.nombre}* · ${titulo}`, plural(ps.length, "partido jugado", "partidos jugados"), ""];
+    const infoTemp = ES_NAVIDAD ? NAV_INFO : ES_ANIO_NUEVO ? S.infoAnioNuevo(new Date()) : null;
+    const lineas = [`${TEMA.sharePrefix} *${LIGA_C.nombre}* · ${titulo}${TEMA.shareSuffix}`];
+    if (infoTemp) lineas.push(`${infoTemp.icono} ${infoTemp.enCelebracion ? infoTemp.textoFeliz : infoTemp.texto}`);
+    lineas.push(plural(ps.length, "partido jugado", "partidos jugados"), "");
     filas.forEach((f) => {
       if (!f.pj) { lineas.push(`▫️ ${f.jugador.nombre}: ${sinPartidos(f.id).toLowerCase()}`); return; }
-      const m = ES_NAVIDAD && f.pos === 1 ? "🎅" : (medallas[f.pos - 1] || `${f.pos}.`);
+      const m = ES_FESTIVO && f.pos === 1 ? IC_LIDER : (medallas[f.pos - 1] || `${f.pos}.`);
       lineas.push(`${m} *${f.jugador.nombre}*: ${pct(f.rend)} (${f.pts}/${f.ptsMax} pts) · ${f.v}V ${f.e}E ${f.d}D · ${plural(f.goles, "gol", "goles")}`);
     });
-    const pr = S.premios(filas, scope === "temporada" || scope === HOY_MES ? RACHA_ACTUAL : null);
+    const rachasScope = scope === "temporada" || scope === HOY_MES ? RACHA_ACTUAL : null;
+    const pr = S.premios(filas, rachasScope);
     const pich = pr.find((p) => p.id === "pichichi");
     const fuego = pr.find((p) => p.id === "fuego");
     const frio = pr.find((p) => p.id === "frio");
-    const navPr = ES_NAVIDAD ? S.premiosNavidad(J, ps, filas, scope === "temporada" || scope === HOY_MES ? RACHA_ACTUAL : null) : [];
-    const carbon = navPr.find((p) => p.id === "carbon");
-    const estrella = navPr.find((p) => p.id === "estrella");
-    if (pich || fuego || frio || carbon || estrella) lineas.push("");
-    if (pich) lineas.push(`👟 Pichichi: ${pich.ids.map(nombre).join(" y ")} (${pich.valor})`);
-    if (fuego) lineas.push(`🔥 En llamas: ${fuego.ids.map(nombre).join(" y ")} (${fuego.valor} seguidas)`);
-    if (frio) lineas.push(`🧊 Pecho frío: ${frio.ids.map(nombre).join(" y ")} (${frio.valor} seguidas)`);
-    if (estrella) lineas.push(`⭐ Estrella de Belén: ${estrella.ids.map(nombre).join(" y ")} (${plural(estrella.valor, "vez", "veces")})`);
-    if (carbon) lineas.push(`🪨 Bolsa de carbón: ${carbon.ids.map(nombre).join(" y ")} (${carbon.motivo === "racha" ? carbon.valor + " seguidas" : pct(carbon.valor)})`);
+    const extras = [];
+    if (pich) extras.push(`👟 Pichichi: ${pich.ids.map(nombre).join(" y ")} (${pich.valor})`);
+    if (fuego) extras.push(`🔥 En llamas: ${fuego.ids.map(nombre).join(" y ")} (${fuego.valor} seguidas)`);
+    if (frio) extras.push(`🧊 Pecho frío: ${frio.ids.map(nombre).join(" y ")} (${frio.valor} seguidas)`);
+    if (ES_NAVIDAD) {
+      const navPr = S.premiosNavidad(J, ps, filas, rachasScope);
+      const estrella = navPr.find((p) => p.id === "estrella");
+      const carbon = navPr.find((p) => p.id === "carbon");
+      if (estrella) extras.push(`⭐ Estrella de Belén: ${estrella.ids.map(nombre).join(" y ")} (${plural(estrella.valor, "vez", "veces")})`);
+      if (carbon) extras.push(`🪨 Bolsa de carbón: ${carbon.ids.map(nombre).join(" y ")} (${carbon.motivo === "racha" ? carbon.valor + " seguidas" : pct(carbon.valor)})`);
+    } else if (ES_ANIO_NUEVO) {
+      const nyPr = S.premiosAnioNuevo(J, ps, filas, rachasScope);
+      const uvas = nyPr.find((p) => p.id === "uvas");
+      const amarillo = nyPr.find((p) => p.id === "amarillo");
+      if (uvas) extras.push(`🍇 Las 12 uvas: ${uvas.ids.map(nombre).join(" y ")} (${uvas.valor} PJ con gol)`);
+      if (amarillo) extras.push(`💛 Calzoncillo amarillo: ${amarillo.ids.map(nombre).join(" y ")} (${amarillo.motivo === "racha" ? amarillo.valor + " seguidas" : pct(amarillo.valor)})`);
+    }
+    if (extras.length) lineas.push("", ...extras);
     lineas.push("", urlDe(scope));
     return lineas.join("\n");
   }
@@ -862,7 +1079,7 @@
     const res = S.resumenAnio(J, P, anio, HOY_MES);
     const base = location.href.split("#")[0];
     const lineas = [
-      `✨🎄 *Resumen ${anio} · ${LIGA_C.nombre}*`,
+      `${TEMA.resumenIcon} *Resumen ${anio} · ${LIGA_C.nombre}*`,
       `${plural(res.totalPartidos, "pichanga")} · ${plural(res.totalGoles, "gol", "goles")} (${dec2(res.gpp)} por partido)`,
       "",
     ];
@@ -873,6 +1090,9 @@
     });
     if (res.mejorPartido) {
       lineas.push("", `🔥 Partidazo del año: Partido ${res.mejorPartido.p.num} (${res.mejorPartido.p.fecha.corta}) · ${plural(res.mejorPartido.goles, "gol", "goles")}`);
+    }
+    if (ES_ANIO_NUEVO) {
+      lineas.push("", `🥂 ¡Vamos con todo el ${anio + 1}, Los 400!`);
     }
     lineas.push("", `${base}#/resumen/${anio}`);
     return lineas.join("\n");
@@ -950,25 +1170,26 @@
       await Promise.all(filas.map(async (f) => { fotos[f.id] = await cargarImagen(f.jugador.foto); }));
     }
 
-    // fondo
+    // fondo (colores centralizados en TEMA.canvas)
+    const cvCfg = TEMA.canvas;
     let g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, ES_NAVIDAD ? "#0d2218" : "#0c1d15"); g.addColorStop(1, "#050807");
+    g.addColorStop(0, cvCfg.bgTop); g.addColorStop(1, cvCfg.bgBot);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     g = c.createRadialGradient(W / 2, 140, 10, W / 2, 140, 720);
-    g.addColorStop(0, ES_NAVIDAD ? "rgba(239,68,68,0.18)" : "rgba(0,230,118,0.20)");
-    g.addColorStop(1, "rgba(0,230,118,0)");
+    g.addColorStop(0, cvCfg.glow1);
+    g.addColorStop(1, cvCfg.glow1.replace(/[\d.]+\)$/, "0)"));
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    if (ES_NAVIDAD) {
+    if (cvCfg.glow2) {
       g = c.createRadialGradient(W * 0.85, H * 0.82, 10, W * 0.85, H * 0.82, 520);
-      g.addColorStop(0, "rgba(255,213,79,0.12)"); g.addColorStop(1, "rgba(255,213,79,0)");
+      g.addColorStop(0, cvCfg.glow2); g.addColorStop(1, cvCfg.glow2.replace(/[\d.]+\)$/, "0)"));
       c.fillStyle = g; c.fillRect(0, 0, W, H);
     }
-    c.strokeStyle = ES_NAVIDAD ? "rgba(255,213,79,0.08)" : "rgba(0,230,118,0.07)"; c.lineWidth = 3;
+    c.strokeStyle = cvCfg.cancha; c.lineWidth = 3;
     c.beginPath(); c.arc(W / 2, H / 2, 190, 0, Math.PI * 2); c.stroke();
     c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
 
-    // decoración navideña en canvas (guirnalda + copos suaves)
-    if (ES_NAVIDAD) {
+    // decoración de temporada en canvas
+    if (cvCfg.deco === "navidad") {
       for (let i = 0; i < 36; i++) {
         const sx = ((i * 197 + 43) % (W - 40)) + 20;
         const sy = ((i * 271 + 89) % (H - 40)) + 20;
@@ -994,15 +1215,49 @@
         c.beginPath(); c.arc(lx, ly, 7.5, 0, Math.PI * 2); c.fill();
         c.restore();
       }
+    } else if (cvCfg.deco === "anionuevo") {
+      // Estrellas doradas y plateadas + destellos de fuegos artificiales
+      for (let i = 0; i < 44; i++) {
+        const sx = ((i * 211 + 37) % (W - 40)) + 20;
+        const sy = ((i * 283 + 61) % (H - 40)) + 20;
+        const sr = 1.2 + (i % 3) * 0.9;
+        c.fillStyle = i % 2 === 0 ? `rgba(255,213,79,${0.18 + (i % 4) * 0.06})` : `rgba(226,232,240,${0.15 + (i % 4) * 0.05})`;
+        c.beginPath(); c.arc(sx, sy, sr, 0, Math.PI * 2); c.fill();
+      }
+      const estallidos = [
+        { x: 130, y: 120, r: 78, col: "#ffd54f" },
+        { x: W - 125, y: 135, r: 86, col: "#60a5fa" },
+        { x: 74, y: H - 74, r: 54, col: "#c084fc" },
+        { x: W - 74, y: H - 74, r: 54, col: "#e2e8f0" },
+      ];
+      estallidos.forEach((b) => {
+        c.save();
+        c.strokeStyle = b.col; c.fillStyle = b.col;
+        c.shadowColor = b.col; c.shadowBlur = 14;
+        for (let k = 0; k < 16; k++) {
+          const ang = (k / 16) * Math.PI * 2;
+          const len = b.r * (k % 2 === 0 ? 1 : 0.65);
+          c.globalAlpha = 0.32; c.lineWidth = 2.4;
+          c.beginPath();
+          c.moveTo(b.x + Math.cos(ang) * 10, b.y + Math.sin(ang) * 10);
+          c.lineTo(b.x + Math.cos(ang) * len, b.y + Math.sin(ang) * len);
+          c.stroke();
+          c.globalAlpha = 0.65;
+          c.beginPath();
+          c.arc(b.x + Math.cos(ang) * len, b.y + Math.sin(ang) * len, 3, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      });
     }
 
     // título
     c.textAlign = "center"; c.textBaseline = "alphabetic";
-    c.shadowColor = ES_NAVIDAD ? "rgba(255,213,79,0.5)" : "rgba(0,230,118,0.55)"; c.shadowBlur = 34;
+    c.shadowColor = cvCfg.shadow; c.shadowBlur = 34;
     c.fillStyle = "#eafff3"; c.font = "700 132px Teko, Impact, sans-serif";
-    c.fillText(ES_NAVIDAD ? `🎄 ${LIGA_C.nombre.toUpperCase()} 🎄` : LIGA_C.nombre.toUpperCase(), W / 2, 158);
+    c.fillText(cvCfg.tituloWrap(LIGA_C.nombre.toUpperCase()), W / 2, 158);
     c.shadowBlur = 0;
-    c.fillStyle = ES_NAVIDAD ? "#ffd54f" : "#00e676"; c.font = "600 56px Teko, Impact, sans-serif";
+    c.fillStyle = cvCfg.acento; c.font = "600 56px Teko, Impact, sans-serif";
     c.fillText((scope === "temporada" ? "Tabla de la temporada" : S.nombreMes(scope)).toUpperCase(), W / 2, 226);
     c.fillStyle = "#93a89c"; c.font = "500 28px Barlow, Arial, sans-serif";
     c.fillText(`${plural(ps.length, "partido")} · ${plural(goles, "gol", "goles")}`, W / 2, 272);
@@ -1058,8 +1313,8 @@
         infaltable: plural(p.valor, "partido"), fuego: p.valor + " seguidas", frio: p.valor + " seguidas",
       }[p.id] || "");
       let y = top + filas.length * rowH + 30;
-      c.textAlign = "left"; c.fillStyle = ES_NAVIDAD ? "#ffd54f" : "#00e676"; c.font = "600 44px Teko, Impact, sans-serif";
-      c.fillText(ES_NAVIDAD ? "🎄 PREMIOS" : "PREMIOS", 70, y);
+      c.textAlign = "left"; c.fillStyle = cvCfg.acento; c.font = "600 44px Teko, Impact, sans-serif";
+      c.fillText(cvCfg.premiosTitulo, 70, y);
       premiosImg.forEach((p) => {
         y += 58;
         const titulo = cerrado && (p.id === "fuego" || p.id === "frio") ? p.titulo + " (al cierre)" : p.titulo;
@@ -1073,7 +1328,7 @@
 
     c.textAlign = "center"; c.fillStyle = "#5d6b64"; c.font = "500 26px Barlow, Arial, sans-serif";
     const url = location.host ? location.host + location.pathname.replace(/index\.html$/, "") : LIGA_C.nombre;
-    c.fillText(`${url}  ·  ${hoy.toLocaleDateString("es-CL")}${ES_NAVIDAD ? "  ·  🎄 ¡Felices fiestas!" : ""}`, W / 2, H - 56);
+    c.fillText(`${url}  ·  ${hoy.toLocaleDateString("es-CL")}${cvCfg.pieExtra}`, W / 2, H - 56);
     return cv;
   }
 
@@ -1126,7 +1381,52 @@
   }
 
   let primeraVez = true;
+  let cuentaTimer = null;
+  let fuegosCtrl = null;
+
+  function limpiarCuentaRegresiva() {
+    if (cuentaTimer) { clearInterval(cuentaTimer); cuentaTimer = null; }
+  }
+
+  function iniciarCuentaRegresiva() {
+    limpiarCuentaRegresiva();
+    const cd = $(".ny-banner [data-countdown]");
+    if (!cd) return;
+    const objetivoMs = +cd.getAttribute("data-countdown");
+    const anio = +cd.getAttribute("data-anio") || (hoy.getFullYear() + 1);
+    const dEl = $('[data-cd="d"]', cd), hEl = $('[data-cd="h"]', cd);
+    const mEl = $('[data-cd="m"]', cd), sEl = $('[data-cd="s"]', cd);
+    const pad2 = (n) => String(n).padStart(2, "0");
+
+    const tick = () => {
+      const c = S.cuentaRegresiva(objetivoMs, new Date());
+      if (c.listo) {
+        limpiarCuentaRegresiva();
+        const banner = cd.closest(".ny-banner");
+        if (banner) {
+          const ic = $("[data-ny-ic]", banner);
+          const tt = $("[data-ny-t]", banner);
+          if (ic) ic.textContent = "🥂";
+          if (tt) tt.textContent = `¡Feliz ${anio}, Los 400!`;
+          const p = document.createElement("p");
+          p.className = "nav-banner-s";
+          p.textContent = `¡Feliz ${anio}! Que este año vengan más pichangas, más goles y menos lesiones`;
+          cd.replaceWith(p);
+        }
+        if (fuegosCtrl) fuegosCtrl.final();
+        return;
+      }
+      if (dEl) dEl.textContent = String(c.dias);
+      if (hEl) hEl.textContent = pad2(c.horas);
+      if (mEl) mEl.textContent = pad2(c.minutos);
+      if (sEl) sEl.textContent = pad2(c.segundos);
+    };
+    tick();
+    cuentaTimer = setInterval(tick, 1000);
+  }
+
   function router() {
+    limpiarCuentaRegresiva();
     const h = location.hash || "#/";
     let m, html, tab = "tabla", titulo = "Tabla";
     if (h === "#/" || h === "#" || h === "#app") { html = vistaTabla(scopePorDefecto()); }
@@ -1181,6 +1481,7 @@
       const nav = chipOn.parentElement;
       nav.scrollLeft = chipOn.offsetLeft - nav.clientWidth / 2 + chipOn.clientWidth / 2;
     }
+    if (ES_ANIO_NUEVO) iniciarCuentaRegresiva();
   }
 
   document.addEventListener("click", (e) => {
@@ -1191,7 +1492,10 @@
     if (a === "share") compartirTexto(el.getAttribute("data-scope"));
     else if (a === "share-resumen") compartirResumen(+el.getAttribute("data-anio"));
     else if (a === "image") compartirImagen(el.getAttribute("data-scope"), el);
-    else if (a === "chart-mode") {
+    else if (a === "fuegos") {
+      if (fuegosCtrl) fuegosCtrl.final();
+      else if (reduceMotion) toast("Fuegos pausados por 'reducir movimiento' 🎆");
+    } else if (a === "chart-mode") {
       const card = el.closest(".chart-card");
       $(".chart", card).setAttribute("data-mode", el.getAttribute("data-mode"));
       $$(".seg-b", card).forEach((b) => { const on = b === el; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
@@ -1238,58 +1542,296 @@
     const ult = P[P.length - 1];
     const gh = repoGitHub();
     const repo = gh ? `<a href="https://github.com/${esc(gh.repo)}" target="_blank" rel="noopener">${icon("github")} GitHub</a>` : "";
-    const resLink = ES_NAVIDAD ? `<a href="#/resumen">✨ Resumen ${anioResumenPorDefecto()}</a>` : "";
-    $("#footer").innerHTML = `<span>${ES_NAVIDAD ? "🎄" : "⚽"} ${esc(LIGA_C.nombre)}</span>
+    const resLink = ES_FESTIVO ? `<a href="#/resumen">✨ Resumen ${anioResumenPorDefecto()}</a>` : "";
+    $("#footer").innerHTML = `<span>${TEMA.pieIcon} ${esc(LIGA_C.nombre)}</span>
       <span>${ult ? `Último partido: ${esc(ult.fecha.larga)}` : "Sin partidos todavía"}</span>${resLink}${repo}`;
   }
 
-  /* Decoración navideña: solo se monta cuando el modo está activo */
-  function iniciarNavidad() {
-    if (!ES_NAVIDAD) return;
-    document.body.classList.add("navidad");
-    const meta = $('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", "#0a1510");
-    const ball = $(".brand-ball");
-    if (ball) ball.textContent = "🎄";
+  /* Motor de fuegos artificiales en <canvas> (solo Año Nuevo y sin prefers-reduced-motion) */
+  function iniciarFuegos() {
+    const cv = document.createElement("canvas");
+    cv.className = "fuegos";
+    cv.setAttribute("aria-hidden", "true");
+    document.body.insertBefore(cv, document.body.firstChild);
+    const ctx = cv.getContext("2d");
+    if (!ctx) { cv.remove(); return null; }
 
-    const topbar = $(".topbar");
-    if (topbar) {
-      const g = document.createElement("div");
-      g.className = "guirnalda";
-      g.setAttribute("aria-hidden", "true");
-      g.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--i:${i}"></i>`).join("");
-      topbar.appendChild(g);
+    const COLORES = [
+      "#ffd54f", "#fbbf24", // dorado
+      "#e2e8f0", "#f8fafc", // plata
+      "#ef4444", "#fb7185", // rojo
+      "#60a5fa", "#38bdf8", // azul
+      "#34d399", "#4ade80", // verde
+      "#c084fc", "#a855f7", // morado
+    ];
+    const FORMAS = ["esfera", "anillo", "sauce", "corazon", "pelota"];
+    const azar = (a, b) => a + Math.random() * (b - a);
+    const elegir = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    let W = 0, H = 0, dpr = 1, maxParticulas = 320, escala = 1;
+    function ajustar() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.max(1, Math.round(W * dpr));
+      cv.height = Math.max(1, Math.round(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      maxParticulas = W < 600 ? 300 : 760;
+      escala = Math.max(0.85, Math.min(1.6, Math.min(W, H * 1.2) / 580)); // explosiones acordes a la pantalla
+    }
+    ajustar();
+
+    const cohetes = [];
+    const particulas = [];
+    const destellos = [];
+    let rafId = 0;
+    let ultimoT = 0;
+    let proxCohete = 0;
+    let finalHasta = 0;
+    let frenteHasta = 0;
+    let limpio = true;
+
+    function lanzarCohete(enFinal) {
+      const x = azar(W * 0.12, W * 0.88);
+      const yObj = azar(H * 0.14, H * 0.44);
+      // Velocidad inicial para llegar con arco natural hasta yObj
+      const vy = -Math.sqrt(2 * 380 * Math.max(120, H - yObj)) * azar(1, 1.06);
+      cohetes.push({ x, y: H + 6, vx: azar(-45, 45), vy, yObj, color: elegir(COLORES), forma: elegir(FORMAS), estela: [], enFinal });
     }
 
-    if (!reduceMotion) {
-      const n = document.createElement("div");
-      n.className = "nieve";
-      n.setAttribute("aria-hidden", "true");
-      // Copos de seis brazos en tres planos (lejos, medio, cerca) para dar profundidad
-      const brazos = (trazo) => [0, 60, 120, 180, 240, 300].map((a) => `<g transform="rotate(${a})">${trazo}</g>`).join("");
-      const formas = [
-        brazos('<path d="M0 0V-10M0-6l-3-3M0-6l3-3M0-3l-2-2M0-3l2-2"/>'),
-        brazos('<path d="M0-1.5V-10M-2.5-7.5L0-10l2.5 2.5M0-5l-2.2-1.6M0-5l2.2-1.6"/>'),
-        brazos('<path d="M0 0V-8.5M0-5.5l-2.5-2M0-5.5l2.5-2"/><circle cy="-10" r="1.3" fill="#fff" stroke="none"/>'),
-      ];
-      const defs = `<svg width="0" height="0" style="position:absolute"><defs>${formas.map((f, k) =>
-        `<symbol id="copo${k}" viewBox="-12 -12 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${f}</symbol>`).join("")}</defs></svg>`;
-      const azar = (a, b) => a + Math.random() * (b - a);
-      const total = window.innerWidth < 600 ? 30 : 48;
-      const copos = [];
-      for (let i = 0; i < total; i++) {
-        const plano = i % 3; // 0 lejos · 1 medio · 2 cerca
-        const tam = [azar(5, 9), azar(10, 16), azar(17, 26)][plano];
-        const dur = [azar(17, 25), azar(12, 17), azar(8, 12)][plano];
-        const op = [azar(0.35, 0.55), azar(0.6, 0.8), azar(0.85, 0.97)][plano];
-        const giro = (Math.random() < 0.5 ? -1 : 1) * Math.round(azar(120, 360));
-        const st = `--x:${azar(0, 100).toFixed(1)}%;--s:${tam.toFixed(1)}px;--d:${dur.toFixed(1)}s;--del:${(-azar(0, dur)).toFixed(1)}s;` +
-          `--o:${op.toFixed(2)};--dx:${Math.round(azar(12, 42))}px;--sw:${azar(2.8, 5.5).toFixed(1)}s;--rot:${giro}deg`;
-        const cuerpo = plano === 0 && i % 2 === 0 ? '<b class="punto"></b>' : `<svg><use href="#copo${i % formas.length}"/></svg>`;
-        copos.push(`<i style="${st}"><span>${cuerpo}</span></i>`);
+    // Una chispa: sale del centro (x, y), guarda su recorrido reciente y se apaga
+    function chispa(c, vx, vy, vida, color, size, drag, grav, twinkle) {
+      if (particulas.length >= maxParticulas) return;
+      particulas.push({ x: c.x, y: c.y, vx: vx * escala, vy: vy * escala, life: vida, maxLife: vida, color, size, drag, grav: grav * escala, twinkle, estela: [] });
+    }
+
+    function explotar(c) {
+      const n = Math.min(maxParticulas - particulas.length, W < 600 ? 44 : 84);
+      if (n < 12) return;
+      const col2 = elegir(COLORES);
+      const vuelta = Math.PI * 2;
+      destellos.push({ x: c.x, y: c.y, color: c.color, life: 0.28, maxLife: 0.28 });
+
+      if (c.forma === "anillo") {
+        const vel = azar(170, 215), alto = azar(0.45, 1), giro = azar(-0.5, 0.5);
+        for (let i = 0; i < n; i++) {
+          const ang = (i / n) * vuelta;
+          const ax = Math.cos(ang) * vel, ay = Math.sin(ang) * vel * alto;
+          chispa(c, ax * Math.cos(giro) - ay * Math.sin(giro), ax * Math.sin(giro) + ay * Math.cos(giro),
+            azar(1.2, 1.6), i % 4 === 0 ? "#f8fafc" : c.color, azar(2, 2.8), 0.96, 70, true);
+        }
+      } else if (c.forma === "sauce") {
+        // Sauce dorado que cae despacio con chispas largas
+        for (let i = 0; i < n; i++) {
+          const ang = azar(0, vuelta), vel = azar(50, 190);
+          chispa(c, Math.cos(ang) * vel, Math.sin(ang) * vel - 25, azar(2, 2.9), i % 3 === 0 ? "#fef08a" : "#ffd54f", azar(1.6, 2.4), 0.955, 105, true);
+        }
+      } else if (c.forma === "corazon") {
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * vuelta;
+          const hx = 16 * Math.pow(Math.sin(t), 3);
+          const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          chispa(c, hx * 11, hy * 11, azar(1.3, 1.7), i % 5 === 0 ? "#ffd54f" : "#fb7185", azar(2.2, 3), 0.957, 55, false);
+        }
+      } else if (c.forma === "pelota") {
+        // Pelota: aro plateado, pentágono al centro y costuras hacia el borde
+        const aro = Math.floor(n * 0.5), penta = Math.floor(n * 0.3), vel = azar(170, 200), giro = azar(0, vuelta);
+        for (let i = 0; i < aro; i++) {
+          const ang = (i / aro) * vuelta;
+          chispa(c, Math.cos(ang) * vel, Math.sin(ang) * vel, 1.5, "#f8fafc", 2.6, 0.96, 60, false);
+        }
+        for (let i = 0; i < penta; i++) {
+          const u = (i / penta) * 5, lado = Math.floor(u), f = u - lado;
+          const a = giro + (lado / 5) * vuelta, b = giro + ((lado + 1) / 5) * vuelta, r = vel * 0.42;
+          chispa(c, (Math.cos(a) * (1 - f) + Math.cos(b) * f) * r, (Math.sin(a) * (1 - f) + Math.sin(b) * f) * r, 1.5, "#60a5fa", 2.4, 0.96, 60, false);
+        }
+        for (let i = 0; i < n - aro - penta; i++) {
+          const ang = giro + ((i % 5) / 5) * vuelta, r = vel * azar(0.48, 0.95);
+          chispa(c, Math.cos(ang) * r, Math.sin(ang) * r, 1.4, "#93c5fd", 2, 0.96, 60, false);
+        }
+      } else {
+        // Esfera clásica bicolor
+        for (let i = 0; i < n; i++) {
+          const ang = azar(0, vuelta), vel = 235 * Math.sqrt(azar(0.06, 1));
+          chispa(c, Math.cos(ang) * vel, Math.sin(ang) * vel, azar(1.2, 1.9), i % 3 === 0 ? col2 : c.color, azar(1.8, 3), 0.956, 85, i % 3 === 0);
+        }
       }
-      n.innerHTML = defs + copos.join("");
-      document.body.insertBefore(n, document.body.firstChild);
+    }
+
+    // Dibuja un tramo del recorrido guardado [x0, y0, x1, y1, ...] hasta el punto actual
+    function trazo(e, desde, x, y, alpha, ancho) {
+      if (e.length <= desde) return;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = ancho;
+      ctx.beginPath();
+      ctx.moveTo(e[desde], e[desde + 1]);
+      for (let k = desde + 2; k < e.length; k += 2) ctx.lineTo(e[k], e[k + 1]);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+
+    function cuadro(t) {
+      rafId = requestAnimationFrame(cuadro);
+      if (!ultimoT) ultimoT = t;
+      const dt = Math.min(0.05, Math.max(0.001, (t - ultimoT) / 1000));
+      ultimoT = t;
+
+      const enFinal = t < finalHasta;
+      cv.classList.toggle("en-frente", t < frenteHasta);
+
+      if (t >= proxCohete) {
+        // tope de cohetes en vuelo: en equipos lentos no se amontonan
+        if (cohetes.length < (enFinal ? 7 : 2)) lanzarCohete(enFinal);
+        proxCohete = t + (enFinal ? azar(230, 380) : azar(1500, 3000));
+      }
+
+      // Se limpia y redibuja entero en cada cuadro: así no quedan estelas fantasma
+      if (!limpio) ctx.clearRect(0, 0, W, H);
+      limpio = !cohetes.length && !particulas.length && !destellos.length;
+      if (limpio) return;
+
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalCompositeOperation = "lighter";
+
+      for (let i = destellos.length - 1; i >= 0; i--) {
+        const d = destellos[i];
+        d.life -= dt;
+        if (d.life <= 0) { destellos.splice(i, 1); continue; }
+        const r = 95 * escala;
+        const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, r);
+        g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, d.color); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = (d.life / d.maxLife) * 0.45;
+        ctx.fillStyle = g;
+        ctx.fillRect(d.x - r, d.y - r, r * 2, r * 2);
+      }
+
+      for (let i = cohetes.length - 1; i >= 0; i--) {
+        const c = cohetes[i];
+        c.estela.push(c.x, c.y);
+        if (c.estela.length > 28) c.estela.splice(0, 2);
+        c.vy += 380 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        ctx.strokeStyle = c.color;
+        trazo(c.estela, 0, c.x, c.y, 0.28, 2);
+        trazo(c.estela, c.estela.length >> 2 << 1, c.x, c.y, 0.6, 2.4);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        if (c.y <= c.yObj || c.vy >= -25) { explotar(c); cohetes.splice(i, 1); }
+      }
+
+      for (let i = particulas.length - 1; i >= 0; i--) {
+        const p = particulas[i];
+        p.life -= dt;
+        if (p.life <= 0) { particulas.splice(i, 1); continue; }
+        p.estela.push(p.x, p.y);
+        if (p.estela.length > 18) p.estela.splice(0, 2);
+        const roce = Math.pow(p.drag, dt * 60);
+        p.vx *= roce;
+        p.vy = p.vy * roce + p.grav * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        const q = p.life / p.maxLife;
+        let alpha = Math.min(1, q * 1.7);
+        if (p.twinkle && q < 0.55 && Math.random() < 0.4) alpha *= 0.25;
+        ctx.strokeStyle = p.color;
+        trazo(p.estela, 0, p.x, p.y, alpha * 0.3, p.size * 0.7);
+        trazo(p.estela, p.estela.length >> 2 << 1, p.x, p.y, alpha * 0.8, p.size);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function pausar() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    }
+
+    function reanudar() {
+      if (rafId || document.hidden) return;
+      ultimoT = 0;
+      rafId = requestAnimationFrame(cuadro);
+    }
+
+    function final() {
+      const ahora = performance.now();
+      finalHasta = ahora + 4000;
+      frenteHasta = ahora + 5600;
+      cv.classList.add("en-frente");
+      lanzarCohete(true);
+      lanzarCohete(true);
+      proxCohete = ahora + 260;
+      reanudar();
+    }
+
+    reanudar();
+    return { final, pausar, reanudar, ajustar };
+  }
+
+  /* Decoración de temporada: solo se monta cuando hay un modo festivo activo */
+  function iniciarTema() {
+    if (!ES_FESTIVO) return;
+    document.body.classList.add(TEMA.clase);
+    const meta = $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", TEMA.themeColor);
+    const ball = $(".brand-ball");
+    if (ball) ball.textContent = TEMA.brandIcon;
+
+    const topbar = $(".topbar");
+    if (ES_NAVIDAD) {
+      if (topbar) {
+        const g = document.createElement("div");
+        g.className = "guirnalda";
+        g.setAttribute("aria-hidden", "true");
+        g.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--i:${i}"></i>`).join("");
+        topbar.appendChild(g);
+      }
+      if (!reduceMotion) {
+        const n = document.createElement("div");
+        n.className = "nieve";
+        n.setAttribute("aria-hidden", "true");
+        // Copos de seis brazos en tres planos (lejos, medio, cerca) para dar profundidad
+        const brazos = (trazo) => [0, 60, 120, 180, 240, 300].map((a) => `<g transform="rotate(${a})">${trazo}</g>`).join("");
+        const formas = [
+          brazos('<path d="M0 0V-10M0-6l-3-3M0-6l3-3M0-3l-2-2M0-3l2-2"/>'),
+          brazos('<path d="M0-1.5V-10M-2.5-7.5L0-10l2.5 2.5M0-5l-2.2-1.6M0-5l2.2-1.6"/>'),
+          brazos('<path d="M0 0V-8.5M0-5.5l-2.5-2M0-5.5l2.5-2"/><circle cy="-10" r="1.3" fill="#fff" stroke="none"/>'),
+        ];
+        const defs = `<svg width="0" height="0" style="position:absolute"><defs>${formas.map((f, k) =>
+          `<symbol id="copo${k}" viewBox="-12 -12 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${f}</symbol>`).join("")}</defs></svg>`;
+        const azar = (a, b) => a + Math.random() * (b - a);
+        const total = window.innerWidth < 600 ? 30 : 48;
+        const copos = [];
+        for (let i = 0; i < total; i++) {
+          const plano = i % 3; // 0 lejos · 1 medio · 2 cerca
+          const tam = [azar(5, 9), azar(10, 16), azar(17, 26)][plano];
+          const dur = [azar(17, 25), azar(12, 17), azar(8, 12)][plano];
+          const op = [azar(0.35, 0.55), azar(0.6, 0.8), azar(0.85, 0.97)][plano];
+          const giro = (Math.random() < 0.5 ? -1 : 1) * Math.round(azar(120, 360));
+          const st = `--x:${azar(0, 100).toFixed(1)}%;--s:${tam.toFixed(1)}px;--d:${dur.toFixed(1)}s;--del:${(-azar(0, dur)).toFixed(1)}s;` +
+            `--o:${op.toFixed(2)};--dx:${Math.round(azar(12, 42))}px;--sw:${azar(2.8, 5.5).toFixed(1)}s;--rot:${giro}deg`;
+          const cuerpo = plano === 0 && i % 2 === 0 ? '<b class="punto"></b>' : `<svg><use href="#copo${i % formas.length}"/></svg>`;
+          copos.push(`<i style="${st}"><span>${cuerpo}</span></i>`);
+        }
+        n.innerHTML = defs + copos.join("");
+        document.body.insertBefore(n, document.body.firstChild);
+      }
+    } else if (ES_ANIO_NUEVO) {
+      if (topbar) {
+        const l = document.createElement("div");
+        l.className = "luces-ny";
+        l.setAttribute("aria-hidden", "true");
+        l.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--i:${i}"></i>`).join("");
+        topbar.appendChild(l);
+      }
+      if (!reduceMotion) {
+        fuegosCtrl = iniciarFuegos();
+        if (fuegosCtrl) fuegosCtrl.final();
+      }
     }
   }
 
@@ -1308,6 +1850,7 @@
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      if (fuegosCtrl) fuegosCtrl.ajustar();
       if (window.innerWidth === anchoPrevio) return;
       anchoPrevio = window.innerWidth;
       $$(".chart-card").forEach(dibujarGrafico);
@@ -1318,6 +1861,10 @@
   const diaCarga = hoy.toDateString();
   document.addEventListener("visibilitychange", () => {
     if (ES_NAVIDAD) document.body.classList.toggle("pausa-nieve", document.hidden);
+    if (fuegosCtrl) {
+      if (document.hidden) fuegosCtrl.pausar();
+      else fuegosCtrl.reanudar();
+    }
     if (document.visibilityState === "visible" && new Date().toDateString() !== diaCarga) location.reload();
   });
 
@@ -1329,7 +1876,7 @@
   window.addEventListener("scroll", ocultarTips, { passive: true });
 
   window.addEventListener("hashchange", router);
-  iniciarNavidad();
+  iniciarTema();
   mostrarAvisos();
   pie();
   router();

@@ -285,16 +285,23 @@
     return `<div class="kpi"><span class="kpi-v" data-count="${v == null ? "" : v}" data-dec="${dec || 0}">${num(v, dec)}</span><span class="kpi-l">${l}</span></div>`;
   }
 
+  // 4° lugar: medalla de madera (disco con anillos de tronco y un 4 tallado)
+  const MEDALLA_MADERA = '<svg class="medal-wood" viewBox="0 0 40 48" role="img" aria-label="Medalla de madera">' +
+    '<path d="M9 0h9l5 17-7 4z" fill="#3b6fd1"/><path d="M31 0h-9l-5 17 7 4z" fill="#d8443f"/>' +
+    '<circle cx="20" cy="31" r="16" fill="#5f3a1c"/><circle cx="20" cy="31" r="14.2" fill="#b98248"/>' +
+    '<g fill="none" stroke="#8a5a2b" stroke-width="1.1"><circle cx="19.4" cy="31.4" r="11.4"/><circle cx="19" cy="31.8" r="8.4" opacity=".7"/><path d="M31.5 24.5l2-1.6M8.6 38.2l-1.9 1.5M29 42l1.2 1.9"/></g>' +
+    '<text x="20" y="37.4" text-anchor="middle" font-family="Barlow, Arial, sans-serif" font-weight="800" font-size="18" fill="#4a2a10">4</text></svg>';
+
   function podio(filas) {
-    const top = filas.filter((f) => f.pos != null).slice(0, 3);
+    const top = filas.filter((f) => f.pos != null).slice(0, 4);
     if (!top.length) return "";
-    const medallas = ["🥇", "🥈", "🥉"];
+    const medallas = ["🥇", "🥈", "🥉", MEDALLA_MADERA];
     return `<section class="podium n${top.length}" aria-label="Podio">${top.map((f, i) => `
       <a class="pod pod-${i + 1}" href="${urlJugador(f.id)}" style="--c:${esc(f.jugador.color)}">
         <div class="pod-top">
           ${f.pos === 1 ? (ES_NAVIDAD ? `<span class="santa-hat" aria-hidden="true">${GORRO_SVG}</span>` : '<span class="crown" aria-hidden="true">👑</span>') : ""}
           ${avatar(f.id, i === 0 ? 116 : 88, "pod-av")}
-          <span class="medal" aria-hidden="true">${medallas[f.pos - 1] || ""}</span>
+          <span class="medal"${f.pos === 4 ? ' title="Medalla de madera"' : ' aria-hidden="true"'}>${medallas[f.pos - 1] || ""}</span>
         </div>
         <div class="pod-name">${esc(f.jugador.nombre)}</div>
         <div class="pod-stat">${pill(f.rend)}<span class="pod-pts">${f.pts}/${f.ptsMax} pts</span></div>
@@ -824,14 +831,14 @@
   function textoCompartir(scope) {
     const ps = partidosDe(scope);
     const filas = S.tabla(J, ps);
-    const medallas = ["🥇", "🥈", "🥉"];
+    const medallas = ["🥇", "🥈", "🥉", "🪵"];
     const titulo = scope === "temporada" ? `Temporada${DB.inicio ? ` (desde ${S.nombreMes(DB.inicio).toLowerCase()})` : ""}` : S.nombreMes(scope);
     const lineas = ES_NAVIDAD
       ? [`🎄⚽ *${LIGA_C.nombre}* · ${titulo} 🎅`, `${NAV_INFO.icono} ${NAV_INFO.texto}`, plural(ps.length, "partido jugado", "partidos jugados"), ""]
       : [`⚽ *${LIGA_C.nombre}* · ${titulo}`, plural(ps.length, "partido jugado", "partidos jugados"), ""];
     filas.forEach((f) => {
       if (!f.pj) { lineas.push(`▫️ ${f.jugador.nombre}: ${sinPartidos(f.id).toLowerCase()}`); return; }
-      const m = ES_NAVIDAD && f.pos === 1 ? "🎅" : (f.pos <= 3 ? medallas[f.pos - 1] : `${f.pos}.`);
+      const m = ES_NAVIDAD && f.pos === 1 ? "🎅" : (medallas[f.pos - 1] || `${f.pos}.`);
       lineas.push(`${m} *${f.jugador.nombre}*: ${pct(f.rend)} (${f.pts}/${f.ptsMax} pts) · ${f.v}V ${f.e}E ${f.d}D · ${plural(f.goles, "gol", "goles")}`);
     });
     const pr = S.premios(filas, scope === "temporada" || scope === HOY_MES ? RACHA_ACTUAL : null);
@@ -1000,7 +1007,7 @@
     c.fillStyle = "#93a89c"; c.font = "500 28px Barlow, Arial, sans-serif";
     c.fillText(`${plural(ps.length, "partido")} · ${plural(goles, "gol", "goles")}`, W / 2, 272);
 
-    const colPos = ["#ffd54f", "#cfd8dc", "#e0a26b"];
+    const colPos = ["#ffd54f", "#cfd8dc", "#e0a26b", "#b98248"];
     filas.forEach((f, i) => {
       const y = top + i * rowH, h = rowH - 22, cy = y + h / 2;
       rrect(c, 56, y, W - 112, h, 26);

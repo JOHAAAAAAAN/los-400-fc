@@ -17,6 +17,7 @@
   --gold: #ffd54f;
   --silver: #cfd8dc;
   --bronze: #e0a26b;
+  --wood: #c08a50;
   --win: #00e676;
   --draw: #ffc400;
   --loss: #ff5a5a;
@@ -221,18 +222,22 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 }
 .podium.n1 { grid-template-columns: minmax(0, 300px); grid-template-areas: "p1"; justify-content: center; }
 .podium.n2 { grid-template-columns: 1fr 1.18fr; grid-template-areas: "p2 p1"; max-width: 520px; }
+.podium.n4 { grid-template-columns: 1fr 1.18fr 1fr 1fr; grid-template-areas: "p2 p1 p3 p4"; max-width: 920px; }
 .pod { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; min-width: 0; animation: rise 0.7s cubic-bezier(.2, .8, .2, 1) both; }
 .pod-1 { grid-area: p1; animation-delay: 0.15s; }
 .pod-2 { grid-area: p2; animation-delay: 0.3s; }
 .pod-3 { grid-area: p3; animation-delay: 0.45s; }
+.pod-4 { grid-area: p4; animation-delay: 0.6s; }
 .pod-top { position: relative; margin-top: 30px; }
 .pod .av { border-width: 3px; transition: transform 0.25s; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 0 30px -6px var(--c); }
 .pod-2 .av { border-color: var(--silver); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 0 30px -8px rgba(207, 216, 220, 0.5); }
 .pod-3 .av { border-color: var(--bronze); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 0 30px -8px rgba(224, 162, 107, 0.5); }
+.pod-4 .av { border-color: var(--wood); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 0 30px -8px rgba(185, 130, 72, 0.5); }
 .pod-1 .av { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.35), 0 0 44px -4px rgba(255, 213, 79, 0.6); }
 .pod:hover .av { transform: scale(1.05); }
 .crown { position: absolute; top: -34px; left: 50%; font-size: 2.1rem; transform: translateX(-50%) rotate(-8deg); animation: bob 2.6s ease-in-out infinite; filter: drop-shadow(0 4px 10px rgba(255, 213, 79, 0.45)); }
 .medal { position: absolute; right: -6px; bottom: -6px; font-size: 2rem; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
+.medal-wood { display: block; width: 0.86em; height: 1.03em; }
 .pod-name { font-family: var(--display); font-weight: 600; font-size: 2rem; line-height: 0.9; margin-top: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pod-1 .pod-name { font-size: 2.4rem; color: var(--gold); }
 .pod-stat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -246,6 +251,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .pod-base span { padding-top: 8px; }
 .pod-1 .pod-base { height: 124px; color: var(--gold); background: linear-gradient(180deg, rgba(255, 213, 79, 0.22), rgba(255, 213, 79, 0.02)); border-color: rgba(255, 213, 79, 0.3); }
 .pod-2 .pod-base { height: 92px; color: var(--silver); background: linear-gradient(180deg, rgba(207, 216, 220, 0.16), rgba(207, 216, 220, 0.015)); }
+.pod-4 .pod-base {
+  height: 50px; font-size: 2.2rem; color: var(--wood); border-color: rgba(185, 130, 72, 0.28);
+  background: repeating-linear-gradient(94deg, rgba(74, 42, 16, 0.28) 0 2px, transparent 2px 11px), linear-gradient(180deg, rgba(185, 130, 72, 0.26), rgba(185, 130, 72, 0.05));
+}
 .pod-3 .pod-base { height: 68px; color: var(--bronze); background: linear-gradient(180deg, rgba(224, 162, 107, 0.18), rgba(224, 162, 107, 0.015)); }
 
 /* ---------------- Tabla ---------------- */
@@ -534,6 +543,11 @@ a.hist-f:hover { color: var(--accent); }
   .pod-1 .pod-base { height: 96px; }
   .pod-2 .pod-base { height: 70px; }
   .pod-3 .pod-base { height: 50px; }
+  .pod-4 .pod-base { height: 36px; font-size: 1.7rem; }
+  .podium.n4 { gap: 6px; }
+  .podium.n4 .av { width: 60px; height: 60px; }
+  .podium.n4 .pod-1 .av { width: 82px; height: 82px; }
+  .podium.n4 .pod-stat { flex-direction: column; gap: 3px; }
   .pod-base { font-size: 2.2rem; }
   .crown { font-size: 1.7rem; top: -28px; }
   .medal { font-size: 1.3rem; }
@@ -558,6 +572,8 @@ a.hist-f:hover { color: var(--accent); }
   .stm-a { grid-template-columns: 28px auto minmax(0, 1fr) auto; gap: 9px; }
   .stm-a .av { width: 40px; height: 40px; }
   .pod-name { font-size: 1.35rem; }
+  .podium.n4 .av { width: 52px; height: 52px; }
+  .podium.n4 .pod-1 .av { width: 70px; height: 70px; }
 }
 
 /* =====================================================================

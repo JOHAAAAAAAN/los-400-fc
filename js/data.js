@@ -54,8 +54,11 @@ const PARTIDOS = [
   { fecha: "2026-11-26", Isra: ["D", 1], Mois: ["V", 2], Mai: ["V", 3] },
   { fecha: "2026-11-29", Isra: ["D", 1], Mois: ["D", 2], Seba: ["D", 2], Mai: ["V", 7] },
   { fecha: "2026-12-03", Isra: ["D", 1], Mois: ["D", 2], Mai: ["V", 3] },
-  { fecha: "2026-12-06", Isra: ["D", 1], Mois: ["D", 2], Mai: ["V", 7] },
   { fecha: "2026-12-13", Isra: ["D", 1], Mois: ["D", 2], Seba: ["D", 3], Mai: ["D", 1] },
-
+  { fecha: "2026-12-16", Isra: ["D", 2], Mois: ["D", 2], Mai: ["V", 3] },
+  { fecha: "2026-12-17", Isra: ["D", 2], Mois: ["V", 2], Seba: ["D", 2], Mai: ["V", 2] },
+  { fecha: "2026-12-20", Isra: ["V", 1], Mois: ["V", 2], Seba: ["V", 3], Mai: ["D", 3] },
+  { fecha: "2026-12-23", Isra: ["D", 1], Mois: ["V", 2], Seba: ["D", 2], Mai: ["D", 2] },
+  { fecha: "2026-12-27", Isra: ["V", 2], Mois: ["D", 3], Seba: ["V", 2], Mai: ["D", 1] },
 
 ];
